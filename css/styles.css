@@ -239,3 +239,180 @@ body {
   .lz-menu { scrollbar-width: thin; }
 }
 
+
+/* ------------------------------------------------------------ Premium Class
+   O editor imita o próprio cardápio: papel cinza-claro, títulos em Amiri Bold
+   entre fios, pratos em Amiri Italic com bolinha sálvia. Cores tiradas dos PSDs. */
+:root {
+  --pc-floresta: #102418; /* faixa de baixo dos cardápios */
+  --pc-verde: #5e755a; /* texto */
+  --pc-salvia: #6c866d; /* fios e bolinhas */
+  --pc-papel: #ecebec;
+  --pc-ouro: #f3cc84; /* selo Premium Class da cartela de bebidas */
+}
+
+.pc-entrada {
+  background: var(--pc-floresta) url('../assets/premium/textura.jpg') 0 50% / auto 140% repeat-x;
+}
+
+.pc-papel {
+  background: var(--pc-papel);
+  color: var(--pc-verde);
+}
+
+/* Título de seção: input centralizado entre dois fios */
+.pc-secao-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.pc-secao-titulo::before,
+.pc-secao-titulo::after {
+  content: '';
+  flex: 1 1 2rem;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--pc-salvia);
+}
+.pc-secao-titulo input,
+.pc-titulo {
+  font-family: 'Amiri Pratagy', Georgia, serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--pc-verde);
+  background: transparent;
+  border-radius: 0.375rem;
+  outline: none;
+  transition: background-color 0.15s, box-shadow 0.15s;
+}
+.pc-secao-titulo input {
+  flex: 0 1 auto;
+  max-width: 100%;
+  width: 15ch;
+  min-width: 6ch;
+  text-align: center;
+  font-size: 1.2rem;
+  padding: 0.1rem 0.4rem;
+}
+.pc-titulo {
+  width: 100%;
+  font-size: 1.1rem;
+  line-height: 1.25;
+  padding: 0.2rem 0.4rem;
+}
+
+/* Prato: bolinha + texto em itálico */
+.pc-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+.pc-item .pc-acao {
+  margin-top: 0.1rem;
+}
+.pc-item::before {
+  content: '';
+  flex: none;
+  margin-top: 0.78rem;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 999px;
+  background: var(--pc-salvia);
+}
+.pc-item[data-quadrada]::before {
+  border-radius: 2px;
+}
+.pc-item[data-sem-bolinha]::before {
+  display: none;
+}
+.pc-item textarea,
+.pc-nota {
+  flex: 1;
+  resize: none;
+  field-sizing: content;
+  overflow: hidden;
+  line-height: 1.45;
+  min-width: 0;
+  font-family: 'Amiri Pratagy', Georgia, serif;
+  font-style: italic;
+  font-size: 1.12rem;
+  color: var(--pc-verde);
+  background: transparent;
+  border-radius: 0.375rem;
+  padding: 0.12rem 0.4rem;
+  outline: none;
+  transition: background-color 0.15s, box-shadow 0.15s;
+}
+.pc-item textarea::placeholder,
+.pc-secao-titulo input::placeholder,
+.pc-titulo::placeholder,
+.pc-nota::placeholder {
+  color: rgb(94 117 90 / 0.45);
+}
+.pc-secao-titulo input:hover,
+.pc-titulo:hover,
+.pc-item textarea:hover,
+.pc-nota:hover {
+  background: rgb(255 255 255 / 0.45);
+}
+.pc-secao-titulo input:focus,
+.pc-titulo:focus,
+.pc-item textarea:focus,
+.pc-nota:focus {
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--pc-salvia);
+}
+
+/* Botões discretos do papel (remover, subir, descer) */
+.pc-acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  border-radius: 0.5rem;
+  color: rgb(94 117 90 / 0.55);
+  transition: background-color 0.15s, color 0.15s;
+}
+.pc-acao:hover {
+  background: rgb(255 255 255 / 0.7);
+  color: var(--pc-verde);
+}
+.pc-acao:focus-visible {
+  outline: 2px solid var(--pc-salvia);
+  outline-offset: 1px;
+}
+.pc-acao:disabled {
+  visibility: hidden;
+}
+.pc-adicionar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--pc-salvia);
+  transition: background-color 0.15s, color 0.15s;
+}
+.pc-adicionar:hover {
+  background: rgb(255 255 255 / 0.6);
+  color: var(--pc-verde);
+}
+.pc-adicionar:focus-visible {
+  outline: 2px solid var(--pc-salvia);
+  outline-offset: 1px;
+}
+
+/* Grafia sugerida, logo abaixo do prato */
+.pc-sugestao {
+  margin: 0.15rem 0 0.35rem 1.05rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  font-size: 0.75rem;
+  color: #7a5a12;
+}

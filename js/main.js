@@ -16,6 +16,7 @@ import { renderEdicaoStep } from './ui/steps/edicaoStep.js';
 import { renderPreviaStep } from './ui/steps/previaStep.js';
 import { renderDownloadStep } from './ui/steps/downloadStep.js';
 import { renderLazerStep } from './ui/steps/lazerStep.js';
+import { renderPremiumStep } from './ui/steps/premiumStep.js';
 import { renderFolhaStep } from './ui/steps/folhaStep.js';
 import { renderFolhaBottonStep } from './ui/steps/folhaBottonStep.js';
 
@@ -45,6 +46,7 @@ const STEP_RENDERERS = {
   previa: renderPreviaStep,
   download: renderDownloadStep,
   lazer: renderLazerStep,
+  premium: renderPremiumStep,
   folha: renderFolhaStep,
   folhaBotton: renderFolhaBottonStep,
 };
@@ -80,7 +82,7 @@ function render() {
   // O catálogo não tem Canvas para pré-visualizar, e o editor do Lazer e a folha
   // A4 têm a própria prévia: neles a coluna da direita sai e o conteúdo ocupa a
   // largura toda.
-  const semPrevia = ['catalogo', 'lazer', 'folha', 'folhaBotton'].includes(state.step);
+  const semPrevia = ['catalogo', 'lazer', 'premium', 'folha', 'folhaBotton'].includes(state.step);
   previewEl.classList.toggle('hidden', semPrevia);
   appGridEl.classList.toggle(CLASSE_COLUNA_PREVIA, !semPrevia);
   if (!semPrevia) updatePreview();

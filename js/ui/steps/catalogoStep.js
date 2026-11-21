@@ -22,7 +22,7 @@ import { MES_VIVO, programacaoDoMes, itensVivos, buscarVivos, desenharViva, mini
 import { salvarPeca, nomeArquivo, infoLazer } from '../../lazer/exportar.js';
 import { seloDoMes } from '../../lazer/pecas.js';
 import { getSetor } from '../../data/models.js';
-import { getState, goToStep, goBack, entrarNoGerador, entrarNoEditorLazer, entrarNaFolha } from '../../state.js';
+import { getState, goToStep, goBack, entrarNoGerador, entrarNoEditorLazer, entrarNaFolha, entrarNoPremium } from '../../state.js';
 import { icon } from '../icons.js';
 import { debounce, escapeHtml } from '../../utils.js';
 import { openModal, showToast, emptyState } from '../common.js';
@@ -117,7 +117,7 @@ function cardFolha(setor) {
   const placas = getState().folha.reduce((soma, p) => soma + p.quantidade, 0);
   return `
     <button type="button" data-folha
-      class="group mb-6 flex w-full items-center gap-3.5 rounded-2xl border-2 bg-white p-4 text-left shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md"
+      class="group ${setor.acaoPremium ? 'mb-3' : 'mb-6'} flex w-full items-center gap-3.5 rounded-2xl border-2 bg-white p-4 text-left shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md"
       style="border-color:${setor.corDestaque}33">
       <span class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
         style="background:${setor.corDestaque}">
@@ -132,6 +132,27 @@ function cardFolha(setor) {
         }</span>
       </span>
       <span class="shrink-0 text-slate-300 transition-colors group-hover:text-brand-blue">
+        ${icon('arrowRight', { size: 20 })}
+      </span>
+    </button>
+  `;
+}
+
+/**
+ * Entrada do Premium Class: o único cartão com a identidade do restaurante (verde
+ * da faixa, textura e selo dos cardápios), para quem procura reconhecer na hora.
+ */
+function cardPremium(acao) {
+  return `
+    <button type="button" data-premium
+      class="pc-entrada group mb-6 flex w-full items-center gap-4 rounded-2xl p-4 text-left shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md
+        focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue sm:gap-5 sm:px-5">
+      <img src="assets/premium/selo.png" alt="" class="h-12 w-auto shrink-0 sm:h-14" />
+      <span class="min-w-0 flex-1">
+        <span class="block font-amiri text-lg font-bold leading-tight text-[#ECEBEA]">${acao.titulo}</span>
+        <span class="block text-xs text-[#AFC0AC]">${acao.descricao}</span>
+      </span>
+      <span class="shrink-0 text-[#6C866D] transition-colors group-hover:text-[#ECEBEA]">
         ${icon('arrowRight', { size: 20 })}
       </span>
     </button>
@@ -679,6 +700,7 @@ export function renderCatalogoStep(container) {
         </button>
 
         ${setor.permiteLote ? cardFolha(setor) : ''}
+        ${setor.acaoPremium ? cardPremium(setor.acaoPremium) : ''}
 
         <div class="mb-4 flex items-center gap-3">
           <span class="h-px flex-1 bg-slate-200"></span>
@@ -724,6 +746,7 @@ export function renderCatalogoStep(container) {
   });
 
   container.querySelector('[data-folha]')?.addEventListener('click', () => entrarNaFolha());
+  container.querySelector('[data-premium]')?.addEventListener('click', () => entrarNoPremium());
 
   const busca = container.querySelector('[data-busca]');
   const aplicarBusca = debounce(() => {

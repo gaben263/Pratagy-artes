@@ -17,6 +17,8 @@ const FLUXO_CATALOGO_GERADOR = ['setor', 'catalogo', ...GERADOR];
 const FLUXO_LAZER = ['setor', 'catalogo', 'lazer'];
 // A&B: do catálogo para a montagem da folha A4 com peças diferentes.
 const FLUXO_FOLHA = ['setor', 'catalogo', 'folha'];
+// A&B: do catálogo para o editor dos cardápios do Premium Class (js/premium/).
+const FLUXO_PREMIUM = ['setor', 'catalogo', 'premium'];
 // Botton da Black Friday: o gerador normal, com a folha A4 de bottons de pessoas
 // diferentes como passo final (alcançável só depois de pôr o primeiro nela).
 const FLUXO_BOTTON = [...FLUXO_GERADOR, 'folhaBotton'];
@@ -26,6 +28,7 @@ export const STEP_LABELS = {
   catalogo: 'Catálogo',
   lazer: 'Editar programação',
   folha: 'Montar folha',
+  premium: 'Premium Class',
   folhaBotton: 'Folha A4',
   formato: 'Formato',
   modelo: 'Modelo',
@@ -105,6 +108,7 @@ export function getStepOrder(s = state) {
   if (setor.fluxo === 'catalogo') {
     if (s.modo === 'lazer') return FLUXO_LAZER;
     if (s.modo === 'folha') return FLUXO_FOLHA;
+    if (s.modo === 'premium') return FLUXO_PREMIUM;
     return s.modo === 'gerador' ? FLUXO_CATALOGO_GERADOR : FLUXO_CATALOGO;
   }
 
@@ -154,6 +158,10 @@ export function canReachStep(stepId) {
 /** Sai do catálogo de Esportes e Lazer para o editor da programação do mês. */
 export function entrarNoEditorLazer() {
   setState({ modo: 'lazer', step: 'lazer', maxStepIndex: Math.max(state.maxStepIndex, FLUXO_LAZER.indexOf('lazer')) });
+}
+
+export function entrarNoPremium() {
+  setState({ modo: 'premium', step: 'premium', maxStepIndex: Math.max(state.maxStepIndex, FLUXO_PREMIUM.indexOf('premium')) });
 }
 
 /** Identifica uma arte da folha: mesmo prato em outro tamanho é outra arte. */

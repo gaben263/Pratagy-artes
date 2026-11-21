@@ -2011,6 +2011,37 @@ acompanham.
 **Virar o mês daqui em diante.** Só o editor: atualizar `PROGRAMACAO_PUBLICADA` e `VERSAO`. Não há
 mais arquivos de catálogo do Lazer para trocar.
 
+### 3.43 Premium Class (A&B): cardápios editáveis
+
+**Pedido.** Uma seção no A&B para os cardápios do Premium Class (restaurante à la carte), editáveis,
+a partir da pasta "Premium Class - Cardapio Sistema de Artes" (PSDs, PNGs e a fonte Amiri).
+
+**Peças** (`js/premium/pecas.js`), medidas tiradas das camadas dos PSDs:
+- Menu degustação: A4 deitado com dois cardápios iguais (corta ao meio). Fundo = o arquivo "TELA"
+  da pasta. As seções descem conforme os pratos e o espaço entre elas se distribui (nos PSDs cada
+  seção tinha lugar fixo, o que só servia até 4 pratos).
+- Petisco 15×21 cm: título em até 3 linhas entre fios, "MENU" fixo no fundo, bloco de pratos
+  centralizado com quadradinhos arredondados.
+- Cartela de bebidas 1080×1920: categorias divididas em duas colunas pelo corte que mais equilibra
+  as alturas (com os dados originais dá Rum/Vodkas/Destilados | Whiskies/Cervejas, como no PSD);
+  texto entre parênteses sai pequeno, reto e em caixa alta ("(SEM GLÚTEN)").
+Fundos de Petisco e Bebidas: PSD composto com as camadas de texto escondidas (psd-tools); o
+composto completo difere do PNG oficial em menos de 1 nível médio. Texto longo quebra a linha; muito
+conteúdo encolhe tudo junto até 75% e, abaixo disso, bloqueia o download.
+
+**Editor** (`js/ui/steps/premiumStep.js`, passo `premium` depois do catálogo de A&B): o formulário
+imita o cardápio (papel cinza, Amiri Bold entre fios, pratos em itálico com bolinha). Enter cria o
+próximo prato, Backspace num vazio apaga, colar várias linhas cria um prato por linha. Ao sair de um
+prato, o corretor de cozinha confere a grafia (não na cartela: marcas não são palavras). Os seis
+menus degustação da pasta viram "Cardápios anteriores", com a grafia corrigida (Ceasar, Feticcine,
+provencial, mateiga, brocolis, meuniere, solterado); "Guardar este cardápio" guarda o atual neste
+computador. Rascunho em localStorage (não vai para a planilha). Downloads: PDF no tamanho real
+(Menu e Petisco) e JPG, registrados na aba Downloads como A&B, "Premium Class: <peça>".
+
+**Entrada** no catálogo de A&B: o único cartão com a identidade do restaurante (verde da faixa,
+textura e selo "Premium à la carte" recortado do fundo, Amiri). Fonte Amiri (OFL) em
+`assets/fonts`, registrada como "Amiri Pratagy".
+
 ---
 
 ## 4. Bugs que eu mesmo introduzi

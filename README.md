@@ -153,6 +153,18 @@ atividades do mês (em ordem de dia e horário, sem repetir atração).
 Os fundos e as medidas saem dos PSDs do Marketing por um script em Python (psd-tools), fora deste
 repositório. Se o layout de uma peça mudar no PSD, os fundos precisam ser exportados de novo.
 
+## Cardápios do Premium Class (A&B)
+
+No catálogo de A&B, o cartão verde "Cardápios do Premium Class" abre o editor de três peças: menu
+degustação (A4 deitado, dois por folha), petisco (15×21 cm) e cartela de bebidas (1080×1920).
+
+- `js/premium/pecas.js`: desenho das peças em Canvas sobre `assets/premium/fundos/` (medidas dos PSDs).
+- `js/premium/dados.js`: conteúdo padrão, cardápios de degustação anteriores e rascunho local.
+- `js/ui/steps/premiumStep.js`: o editor.
+- Fonte Amiri (OFL) em `assets/fonts/`, registrada em `css/fonts.css` como "Amiri Pratagy".
+
+Para trocar um fundo, exporte do PSD sem as camadas de texto no mesmo tamanho e substitua o JPG.
+
 ## Virando o mês em Esportes e Lazer
 
 As peças ficam em `assets/catalogo/lazer/<id>.jpg` (JPG, 300 DPI) com miniatura em

@@ -61,6 +61,11 @@ export const SETORES = {
       titulo: 'Criar uma nova arte',
       descricao: 'Escolha o tamanho e busque o prato na biblioteca oficial',
     },
+    // Cardápios do restaurante à la carte (menu degustação, petisco, bebidas).
+    acaoPremium: {
+      titulo: 'Cardápios do Premium Class',
+      descricao: 'Menu degustação, petisco e cartela de bebidas, prontos para imprimir',
+    },
     permiteTraducao: true,
     // Placas de buffet saem às dezenas: o passo Download oferece a folha A4
     // com várias placas para imprimir na impressora do resort (js/canvas/lote.js).
