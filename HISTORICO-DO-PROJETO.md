@@ -1732,6 +1732,285 @@ zero** além do Claude Pro usado na construção. Nada de API paga.
 - O teste mostrou que a planilha era lida só ao abrir a página. Agora as telas de busca do A&B a
   releem ao abrir, se a última leitura tiver mais de 1 minuto (`atualizarProvisoriosSeAntigos`).
 
+### 3.35 Lazer: template novo da Programação Infantil e select do selo do mês
+
+**Pedido.** Começo da programação de dezembro: trocar o template da Programação Infantil pelo novo
+(PSDs `Lazer - Programação Infantil_TV_Impressão/Vertical/Horizontal`) e pôr um select que troca o
+selo do mês de todas as peças que o levam de uma vez. O resto da programação continua de novembro.
+
+**Fundos.** Um fundo só por formato (`fundos/infantil-a4|tvv|tvh.jpg`) para as duas faixas etárias,
+via `fmt.fundo`; os seis `inf712-*`/`inf46-*` saíram. O template traz o selo de dezembro embutido,
+então o fundo foi feito sem o grupo "selo dezembro". O psd-tools não reproduz os gradientes nem as
+sombras idênticos ao Photoshop (diferença de 5 a 20 níveis), por isso o fundo é **híbrido**: PNG
+oficial em tudo, e só na área do selo (dilatada 28 px por causa da sombra) o composto sem selo,
+mais a diferença de cor PNG − composto interpolada da borda para dentro (Laplace). Sem emenda visível.
+
+**Título.** No template novo a faixa azul vem vazia: "PROGRAMAÇÃO INFANTIL (7 A 12 ANOS)" / "(4 A 6
+ANOS)" é desenhado (Fibra One Heavy, branco, 66 px no A4, linha de base e centro da camada oculta do
+PSD; TVs pela largura da faixa). Colunas e corpos do A4 vêm da camada oculta "tabela"; as TVs escalam
+pela caixa branca. O `bottom` para antes das nuvens 3D que invadem os cantos de baixo da caixa.
+
+**Selo.** Tratamento novo do template: passagens atrás, à direita; logo Pratagy na frente, embaixo à
+esquerda; sombra do PSD (preto 25%, 10 px, tamanho 8) via sombra do Canvas. Posições das caixas
+das camadas em cada formato (a TV horizontal não é proporcional às outras). A Programação Completa
+mantém o tratamento antigo (passagens sobre as ondas), mas as ondas mudam de lugar entre os selos:
+cada selo em `SELOS` (`pecas.js`) tem a âncora `ondas`, medida pela cor das ondas no PNG.
+
+**Select.** `prog.seloMes` (id de `SELOS`, padrão `novembro`) vale para Programação Completa e as
+duas Infantis. "Enviar outro" continua aceitando um PNG próprio (`prog.selo`, com prioridade, e o
+select mostra "Selo enviado"); escolher um mês descarta o enviado. `VERSAO` não mudou: rascunhos e
+arquivos antigos ganham `seloMes` pelo `completar()`. Para um mês novo: PNG recortado em
+`assets/lazer/icones/selo-<mes>.png` + uma linha em `SELOS` com a âncora das ondas.
+
+**Mês e selo sincronizados** (pedido seguinte, para ninguém trocar um e esquecer o outro). Escolher
+o selo escreve o mês dele no campo Mês (`SELOS[].mes`); digitar o mês troca o selo quando há um
+cadastrado (sem diferenciar maiúsculas e acentos, `seloDoMes`). Mês sem selo cadastrado (ex.:
+"Janeiro") mantém o selo atual e mostra um aviso âmbar dizendo qual selo vai sair. Selo enviado pelo
+usuário não é trocado pelo mês. Rascunhos antigos são sincronizados ao abrir o editor.
+
+**Só o selo escolhe o mês** (pedido seguinte, substitui os dois parágrafos acima na interface).
+Saíram o campo de texto do Mês, o select e o "Enviar outro". A barra virou "Mês da programação":
+os selos de `SELOS` lado a lado como botões de um grupo de rádio (clique ou setas do teclado), o
+escolhido com borda azul e check, os outros apagados em cinza. `prog.mes` é sempre `SELOS[].mes`
+do selo escolhido; `prog.selo` (selo enviado) não existe mais e é apagado de rascunhos e arquivos
+antigos ao abrir (`normalizarMes`, que aproveita o mês digitado quando há selo dele). Por enquanto
+só Novembro e Dezembro; com mais meses a fileira rola na horizontal.
+
+**Encaixe.** Com a programação de novembro, as Infantis reduzem para caber: A4 81% (igual ao
+template antigo), TV vertical 94%, TV horizontal 74% (antes ~85%: a caixa branca do template novo é
+mais baixa). O bloqueio é abaixo de 70%, então na TV horizontal cabem só mais uma ou duas linhas na
+página de sexta a domingo.
+
+**Testes (Edge via Playwright).** As 18 peças Infantis (3 páginas × 3 formatos × 2 faixas) e as 3 da
+Completa com os dois selos, sem erro de encaixe; select pela interface, troca refletida na prévia,
+persistência após recarregar, envio de selo próprio e volta para um mês; 390 px sem rolagem lateral;
+nenhum erro de JS nem 404 de asset. As peças prontas do catálogo não foram regeradas.
+
+### 3.36 Lazer: programação de dezembro no editor
+
+A programação publicada (`js/lazer/dados.js`) passou a ser a de dezembro, a partir dos três Word do
+Lazer (Programação Lazer, Infantil 4 a 6 e Infantil 7 a 12). `VERSAO` foi para `2026-12-b`, então o
+rascunho de novembro de quem editou é descartado ao abrir o editor; o selo padrão virou o de dezembro.
+
+- **Shows Teatrais:** entrou o Show de Mágica com Jesus Rojo (segundas 7 e 14) no lugar de Frozen;
+  Udara, Samba, Nordeste, Michael Jackson passam a ser semanais; Xou da Xôxa 4 e 18, Fadas e Duendes
+  11 e 25; Cine com "Operação Presente". A nota virou "Nas demais segundas-feiras…". A opção
+  "Destacar em laranja" saiu (pedido do Gabriel): todas as linhas são azuis, e `destaque` de
+  rascunhos antigos é ignorado.
+- **Programação Completa:** as 9 outras atividades de dezembro entraram (17 cards no total), com o
+  Solstício na praia (o Word foi corrigido) e o "Bem-vindos" do dia 13 renomeado para Circuito Kids.
+  Eventos em dois dias da semana diferentes usam o dia composto ("Segunda e terça", dias 7 e 15).
+- **Música, Piscina, Bingo, Xuxa, Samba** (agora "Toda quarta-feira"), **Nordeste**: atualizados.
+- **Fitness e Step:** não estão no Word de dezembro; seguem com os dados de novembro.
+- **Infantis:** transcritas do Word com a grafia acertada (Jokenpô, Quiz, O chão é lava, Caça às
+  bolinhas, Acqua Park…). Avisos de data entram no nome ("Pique-bandeira (dias 21 e 28)").
+- **TV horizontal infantil:** a 4 a 6 anos de sexta a domingo tem 31 linhas e passava do limite (70%).
+  A área da tabela foi de 205–935 para 200–960: a caixa branca vai até 1012 e, na coluna dos horários
+  (x=1050), a nuvem só começa em ~975. Agora fica em 73% (7 a 12: 75%).
+
+Testado renderizando as 48 páginas de todas as peças com os dados novos: nenhum erro de encaixe.
+
+**Programação Completa que se ajusta à quantidade de atrações.** Antes cabiam 12 cards (a grade só
+encolhia, e abaixo de 75% bloqueava). Agora `escolherLayoutCompleta` testa um "aperto" `t` de 0 a 1
+nas colunas originais e com uma coluna a mais, e escolhe nesta ordem:
+
+1. com a grade original, o menor aperto que deixa os cards em 85% ou mais: até 12 cards a peça fica
+   como a aprovada;
+2. senão, os maiores cards possíveis; empatando (±0,02), o layout menos apertado. Na prática, a partir
+   de ~16 cards o A4 e a TV horizontal vão para 4 colunas com os espaços originais, que lê melhor que
+   3 colunas espremidas.
+
+O que cede com o aperto (regras de projeto):
+- **Manchete:** encolhe até a altura de maiúscula do "CONFIRA NOSSA" impresso no fundo (`chamada`:
+  linha de base e altura medidas no JPG), nunca abaixo, para a hierarquia se manter. No A4 vira um
+  bloco de três linhas iguais, como já era nas TVs; nas TVs a manchete já tinha essa altura e não muda.
+  A entrelinha fecha 10% (só maiúsculas, sem descendentes).
+- **Respiro manchete → grade:** cai de ~1,7 para ~0,9 da altura de maiúscula da manchete.
+- **Entre linhas de cards:** cai até 2× a distância título → card, para cada título continuar preso ao
+  seu card. A sobra de altura volta primeiro para esse espaço (até 3×) e o resto centraliza a grade.
+- **Linhas equilibradas:** 17 cards em 4 colunas saem 4-4-3-3-3, não 4-4-4-4-1.
+- **TV vertical:** é o gargalo (2 colunas). Na coluna extra, os cards usam 1000 px de largura
+  (`larguraMax`, margem de 40 px), o que dá 3 colunas a 70%.
+- O bloqueio passou de 75% para 70%, o mesmo das outras peças.
+
+Capacidade testada (cards sem erro): A4 e TV horizontal até 20; TV vertical até 18. Dezembro (17):
+A4 74%, TV vertical 70%, TV horizontal 73%.
+
+### 3.37 Lazer: peça Show de Mágica e menu de peças em biblioteca
+
+**Show de Mágica** (A4 e TV vertical), dos PSDs "Pocket Show com Mágico Rojo". O título "Show de
+Mágica com Jesus Rojo" é lettering e fica no fundo; editáveis são datas, horário e local
+(`d.magica`). O bloco de texto do PSD fica sobre branco puro (conferido no contorno), então o fundo é
+o PNG oficial com esse retângulo pintado de branco; os três ícones saem das camadas de forma
+(`magica-*-calendario|relogio|pin.png`). Fibra One Bold, `#004F9F`, tracking −40, corpos e entrelinha
+do PSD. As datas quebram na vírgula, como no original; a 1ª linha (calendário + datas, relógio +
+horário) se recentraliza pela largura do texto e encolhe inteira se passar de `maxw`. Comparado com o
+PNG oficial: mesma posição, só o espaço entre palavras um pouco maior (o `WORD_SPACE` do kit).
+
+**Menu de peças.** A nuvem de botões não comportava "todas as peças que o Lazer pede, usadas ou não
+no mês". Virou um índice à esquerda do formulário (3 colunas no desktop: menu 224 px, formulário,
+prévia 400 px; fixo e com rolagem própria), em dois grupos com regra estável:
+- **Programações** (`grupo: 'programacao'` em `ATRACOES`): peças que listam várias atividades, na
+  ordem de uso;
+- **Atrações** (sem `grupo`): uma peça por evento, em ordem alfabética. Peça nova de evento entra aqui
+  sozinha, só com o cadastro em `ATRACOES`.
+
+Cada item mostra a **miniatura da peça real** (`assets/lazer/miniaturas/<id>.jpg`, 120×160, ~6 KB,
+`loading="lazy"`), o nome e o que se baixa ("A4 e TV", "Feed, Stories e TV", "3 páginas"). A
+miniatura é o reconhecimento rápido: o pessoal do Lazer identifica a Xuxa ou o Bingo pela arte antes
+do nome. Peça nova precisa da sua miniatura: gerar renderizando o 1º formato vertical com os dados
+publicados e recortando 3:4 do topo com `python tools/miniaturas-lazer.py` (servidor rodando), que refaz todas.
+No celular o menu vira grade de 2 colunas acima do formulário e, ao tocar, a tela desce até o
+formulário. O item escolhido usa `aria-current="page"`, o foco volta para ele depois que o menu é
+refeito e o menu mantém a rolagem, centralizando a peça escolhida se ela sair de vista.
+
+Testado no Edge: as 50 páginas de todas as peças sem erro; troca de peça por clique e Enter; peça
+escolhida sempre visível no menu; 390 px sem rolagem lateral.
+
+### 3.38 Planilha única do sistema: Lazer sincronizado, correções do A&B e registro de downloads
+
+**Decisão.** Em vez de uma planilha por necessidade, a planilha dos provisórios do A&B virou a
+planilha do sistema ("Sistema de Artes – dados"), uma aba por uso, com **um** Apps Script e **um**
+endereço `/exec`. Cada pedido diz a ação (`lazer.salvar`, `downloads.registrar`...) e
+`tools/apps-script/roteador.gs` entrega ao arquivo do uso (`provisorios.gs`, `lazer.gs`,
+`correcoes.gs`, `downloads.gs`). Uso novo = uma aba e um arquivo, sem endereço novo. A publicação é
+"Gerenciar implantações → Editar → Nova versão" (o endereço não muda). Passo a passo em
+`tools/apps-script/COMO-PUBLICAR.md`.
+
+**Compatibilidade.** O roteador aceita os pedidos antigos (GET sem ação ou `?acao=listar`, POST de
+prato sem ação). No sistema, `js/nuvem/planilha.js` reconhece as respostas do código antigo (lista de
+pratos num GET, "nome obrigatório" num POST) como `AcaoIndisponivel`: até a versão nova ser
+publicada, o Lazer avisa "a planilha ainda não foi atualizada" e salva só local, e downloads e
+correções esperam na fila.
+
+**Ponte no sistema (`js/nuvem/`).**
+- `planilha.js`: `PLANILHA_URL` (saiu de `ab/provisorios.js`), `consultar` (GET), `enviar` (POST
+  text/plain, sem preflight de CORS) e `criarFila`: fila no localStorage, enviada ao abrir o sistema,
+  ao voltar a conexão e a cada item novo; a planilha descarta IDs repetidos, então reenviar é seguro.
+- `identidade.js`: **sem nome de pessoa** (pedido do Gabriel). Uma primeira versão perguntava "Quem
+  está baixando?" antes de cada download e mostrava no rodapé em nome de quem se registrava; saiu: o
+  registro não deve ficar exposto nem pedir nada a quem baixa. Os registros levam só `idComputador()`,
+  um id curto e aleatório do navegador. A coluna "Quem" (Downloads, Correções) e o "salvo por" do
+  Lazer ficam em branco; quando o TI implantar o login, basta `usuarioAtual()` devolver o usuário.
+- `downloads.js`: `baixarRegistrando(info, baixar)` em **todos** os pontos de download: gerador
+  (PNG, PDF, lote), catálogo de artes prontas, folha A4 do A&B, folha de bottons e Lazer (peça e
+  "baixar todas"). Registra, sem nada na tela, data, setor, peça, formato, tipo de arquivo,
+  quantidade, conteúdo e o id do computador. **Privacidade:** o conteúdo só vai para A&B (prato), Manutenção, Acqua
+  Park e Lazer; RH e Black Friday (colaboradores) e a carta da Hospitalidade (hóspedes) mandam só
+  peça e formato.
+- `correcoes.js` + `js/ab/sugerirCorrecao.js`: os campos do prato no A&B continuam somente leitura
+  (só a biblioteca oficial vai para a placa). Com um prato escolhido aparece "Encontrou um erro no
+  nome ou na tradução? Sugerir correção": a pessoa escreve como deveria ser, e a sugestão vai para a
+  aba "Correções A&B" para o Marketing levar à biblioteca. A placa não muda.
+
+**Lazer sincronizado (`js/lazer/nuvem.js`).** Uma linha por mês (`VERSAO.slice(0, 7)`, "2026-12").
+A programação (JSON com o pôster em base64) passa do limite de 50 mil caracteres por célula, então
+vai em partes de 45 mil, uma por coluna, cada uma começando com "~" (nunca vira fórmula). O Drive foi
+descartado para o pôster: pediria uma autorização nova. A tela abre na hora com o rascunho local e
+confere a planilha; ao alterar, salva local e envia 2,5 s depois. Cada envio diz em que revisão se
+baseou; se a planilha tiver uma mais nova, a tela pergunta "Usar a de Fulano / Manter a minha", e a
+versão que perde vai para a aba "Lazer – versões substituídas". Com o editor aberto e nada pendente,
+confere a planilha a cada minuto e mostra o que outra pessoa salvou. A linha sob o título diz o
+estado ("Salvo para todos os computadores às 15:21", "Sem internet: …"); no conflito, "Outro
+computador salvou uma versão…". "Voltar à
+programação publicada" agora vale para todos (a confirmação diz isso). Salvar/Abrir arquivo viraram
+cópia de segurança.
+
+**Testes.**
+- `tools/apps-script/testes/testar.js` roda os `.gs` reais numa planilha simulada em Node
+  (12 testes: compatibilidade, partes, conflito, versão substituída, repetidos, "=" no começo de uma
+  parte). Rodar antes de publicar uma versão nova.
+- De ponta a ponta no Edge, com um servidor que roda os mesmos `.gs` no lugar do Google (23
+  verificações): download sem nada perguntado e sem menção a registro na tela, registro sem nome na
+  aba, correção, Lazer em
+  dois computadores (um sem internet), conflito com "manter a minha" e a versão substituída guardada,
+  o outro computador recebendo a versão nova, e tudo com o código **antigo** publicado (aviso no
+  Lazer, fila de downloads, provisórios carregando). Também o caminho real do A&B: botão de sugestão
+  só com prato escolhido e o download da placa registrado ("Identificação de prato", "10x15 cm",
+  "Arroz / Arroz", coluna "Quem" vazia).
+
+
+### 3.39 Corretor do cadastro de prato especializado em gastronomia
+
+**Problema (exemplo do Gabriel).** "Carpacho" (querendo Carpaccio): o quadro de pratos parecidos
+oferecia **Gazpacho** e a revisão sugeria **Capacho**. Duas causas:
+- A camada da casa achava carpaccio e gazpacho à mesma distância (2) e, no empate, desistia. Sobrava a
+  sugestão do LanguageTool, que é português geral e não conhece carpaccio.
+- `parecidos()` comparava o nome inteiro: "carpacho" × "carpaccio de carne" ficava longe demais, e
+  "gazpacho" passava.
+
+**Solução (`js/revisao/culinaria.js`).**
+- `VOCABULARIO_CULINARIO`: ~600 termos de cozinha, confeitaria, bar e cardápio, além da biblioteca
+  (inclui os estrangeiros de uso corrente: carpaccio, tartare, panna cotta, funghi, mojito...). Só
+  grafias certas: variantes erradas comuns (nhoqui, panacota, capuccino) ficaram de fora de propósito.
+- `distanciaCulinaria`: Damerau-Levenshtein com custos de cozinha. Letras que soam igual custam pouco
+  (s/z, c/k/q, i/y, g/j); grupos equivalentes também (ch/cc/cci do italiano, ch/x, ss/ç, ph/f, qu/k);
+  letra dobrada a mais ou a menos 0,3, "h" 0,5. Errar a **primeira letra** custa +0,5, porque quase
+  ninguém erra o começo. No empate vence quem começa igual (`prefixoComum`), e grafias da mesma
+  palavra (risoto/risotto, tiramisu/tiramisù) não contam como empate.
+- No corretor, a sugestão da casa é **forte** quando a diferença é só de som ou letra dobrada (≤ 0,7,
+  5+ letras). Ela vale mesmo quando o LanguageTool aceita a palavra: "capuchino" e "rizoto" passam no
+  português geral, mas não num cardápio. Das sugestões do LanguageTool fica a primeira que for palavra
+  de cozinha.
+- `parecidos()` agora compara palavra por palavra: cada palavra digitada precisa achar uma parecida no
+  nome do prato; palavras do prato não digitadas pesam pouco. Palavra curta (até 4 letras) só aceita
+  troca de som: caju e cajá são frutas diferentes.
+
+**Testes (Edge, biblioteca real).** 25 erros comuns de cardápio, corrigidos sem internet: Carpacho,
+Rizoto, Nhoqui, Bruscheta, Tiramissu, Espagete, Lazanha, Fetuccine, Guacamoli, Caipirina, Capuchino,
+Feijoda, Muqueca, Macaxera, Tapioka, Picanya, Xurrasco, Sufle, Parmeggiana, Strogonof... Palavras
+certas ficam intactas (ceviche, mousse, gazpacho, shitake). No modal real, com o LanguageTool, nomes
+corretos passaram sem correção nenhuma (Galinha caipira, Picanha na brasa, Bolo de cenoura com
+cobertura, Escondidinho de carne seca).
+
+### 3.40 Lazer: sem arquivo .json
+
+**Pedido.** Com a planilha guardando a programação, o arquivo de programação (.json) virou um
+caminho paralelo: "Salvar programação" ainda baixava o arquivo e "Abrir programação" o carregava.
+O usuário pediu para tirar os dois e manter só salvar e voltar à versão anterior às alterações.
+
+**Decisão.** "Abrir programação" saiu, assim como `lerArquivo` (dados.js). "Salvar programação"
+continua, agora enviando na hora para a planilha (`sincronia.enviarAgora`) em vez de esperar os
+2,5 s do salvamento automático, e o aviso diz onde ficou: em todos os computadores, só neste (sem
+internet ou planilha desatualizada) ou que já estava salva. "Voltar à programação publicada" não
+mudou. Isso substitui a decisão de compartilhamento por arquivo da seção do editor de lazer.
+
+### 3.41 Miniaturas vivas e catálogo agrupado por arte
+
+**Miniaturas do menu de Lazer.** As de `assets/lazer/miniaturas` são da programação publicada; quem
+trocava o pôster do Cine continuava vendo o filme antigo no menu. Agora a tela abre com elas e, em
+segundo plano, redesenha cada uma com a programação atual (topo 3:4, 120×160, mesmo recorte do
+script). A peça aberta se atualiza a cada redesenho da prévia; as demais, 2,5 s depois da última
+alteração (mês e Shows Teatrais mudam outras peças).
+
+**Catálogo.** O Lazer mostrava 50 cards, um por formato. `agruparCatalogo` (catalogData.js) junta os
+formatos de cada arte pelo título antes do " — ": 19 cards. O card mostra a capa (o primeiro formato
+em pé) e um retângulo por formato na proporção real. No modal, o seletor "Escolha o formato" mostra
+as miniaturas na mesma altura (A4, TV em pé e TV deitada se distinguem antes de ler), como grupo de
+rádio com setas. A busca continua filtrando por formato: quem procura "tv vertical" vê as artes
+que têm esse formato e o modal abre nele. Setores sem `formato` (os outros) seguem um card por item.
+
+### 3.42 Catálogo do Lazer direto do editor, com escolha de mês
+
+**Pedido.** O catálogo mostrava as artes fixas de novembro; dezembro só existia no editor. O usuário
+escolheu (entre arquivos fixos por mês e peças desenhadas na hora) que o catálogo use a programação do
+editor, que os dois meses apareçam na virada e que MyGuest e Wallpaper (artes à mão, sem modelo no
+editor) fiquem só em novembro.
+
+**Como ficou.** `js/lazer/catalogoVivo.js` monta itens no formato do catálogo a partir de `ATRACOES`
+(um por formato e página) e desenha cada peça com a programação da planilha (`lazer.ler`); fica a
+deste computador quando há alteração não enviada ou a planilha não responde. Miniaturas são desenhadas
+uma por vez (640 px), capas da grade primeiro. O download desenha no tamanho real e salva igual ao
+editor (funções comuns em `js/lazer/exportar.js`); texto grande demais bloqueia com o motivo.
+`MES_CATALOGO_LAZER` (catalogData.js) diz de que mês são os arquivos fixos: aparecem até o último dia
+desse mês, junto com o mês do editor; depois fica só o do editor. O seletor de mês usa os selos
+"<Mês> no Pratagy", como no editor, com "Em vigor até 30/11" / "A partir de 1º/12"; o título do
+catálogo e a linha de origem ("Peças geradas com a programação salva pela equipe do Lazer em…")
+acompanham.
+
+**Virar o mês daqui em diante.** Só o editor: atualizar `PROGRAMACAO_PUBLICADA` e `VERSAO`. Não há
+mais arquivos de catálogo do Lazer para trocar.
+
 ---
 
 ## 4. Bugs que eu mesmo introduzi
@@ -1740,6 +2019,7 @@ Registro porque são os que mais ensinam sobre o código:
 
 | Bug | Causa | Correção |
 |---|---|---|
+| Fila da planilha travada depois do primeiro envio | `enviando = (async () => { …; finally { enviando = null } })()`: com a fila vazia a função termina antes da atribuição, e `enviando` ficava com a promessa já resolvida para sempre | `.finally(() => enviando = null)` depois da atribuição (achado no teste de ponta a ponta) |
 | Guia da área segura vazando para o PNG exportado | O guia era desenhado no canvas de exportação | Canvas overlay separado, nunca exportado |
 | Tela de Edição em branco ao voltar da Prévia | `dataset.sig` sobrevivia à troca de `innerHTML` de outra etapa | Marcador único `data-edicao-root` |
 | Logo 404 depois da correção do deploy | Padrão sem barra inicial no `.vercelignore` casa em qualquer profundidade | Todos os padrões ancorados com `/` |

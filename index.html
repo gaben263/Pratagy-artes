@@ -77,7 +77,17 @@
         </button>
       </div>
     </div>
-    <div id="stepper-container" class="border-t border-slate-100 bg-white"></div>
+    <div id="stepper-container" class="border-t border-slate-100 bg-white">
+      <!-- Skeleton: o primeiro render do app substitui tudo o que há nos três containers. -->
+      <div class="sk-passos" aria-hidden="true">
+        <span class="sk" style="width:28px;height:28px;border-radius:999px"></span><span class="sk sk-rotulo" style="width:56px;height:10px"></span><span class="sk-linha"></span>
+        <span class="sk" style="width:28px;height:28px;border-radius:999px"></span><span class="sk sk-rotulo" style="width:64px;height:10px"></span><span class="sk-linha"></span>
+        <span class="sk" style="width:28px;height:28px;border-radius:999px"></span><span class="sk sk-rotulo" style="width:48px;height:10px"></span><span class="sk-linha"></span>
+        <span class="sk" style="width:28px;height:28px;border-radius:999px"></span><span class="sk sk-rotulo" style="width:44px;height:10px"></span><span class="sk-linha"></span>
+        <span class="sk" style="width:28px;height:28px;border-radius:999px"></span><span class="sk sk-rotulo" style="width:52px;height:10px"></span><span class="sk-linha"></span>
+        <span class="sk" style="width:28px;height:28px;border-radius:999px"></span><span class="sk sk-rotulo" style="width:60px;height:10px"></span>
+      </div>
+    </div>
   </header>
 
   <main class="max-w-6xl mx-auto px-4 py-6 sm:py-8">
@@ -86,10 +96,65 @@
            troca de passo encosta o topo da seção no topo da janela e o botão
            "Voltar" e o título da etapa ficam escondidos atrás do header
            (135px no desktop, 197px no mobile, onde o stepper é mais alto). -->
-      <section id="step-container" class="min-w-0 scroll-mt-52 md:scroll-mt-40" aria-live="polite"></section>
-      <aside id="preview-container"></aside>
+      <section id="step-container" class="min-w-0 scroll-mt-52 md:scroll-mt-40" aria-live="polite">
+        <div data-skeleton>
+          <p class="sk-status" role="status" data-sk-status>
+            <span class="sk-giro" aria-hidden="true"></span>
+            <span data-sk-msg>Carregando o sistema…</span>
+          </p>
+          <div aria-hidden="true">
+            <div class="sk" style="width:min(320px,80%);height:26px"></div>
+            <div class="sk" style="width:min(420px,95%);height:14px;margin:12px 0 22px"></div>
+            <div class="sk-grade" data-sk-cards></div>
+          </div>
+        </div>
+      </section>
+      <aside id="preview-container">
+        <div class="sk-previa-col" aria-hidden="true">
+          <div class="sk" style="width:110px;height:12px;margin:6px 0 14px"></div>
+          <div class="sk-previa"><div class="sk" style="width:100%;height:100%;border-radius:10px"></div></div>
+        </div>
+      </aside>
     </div>
   </main>
+  <script>
+    // Skeleton da abertura: monta os cartões dos setores e, se a rede estiver
+    // lenta, avisa que ainda está carregando (para ninguém recarregar à toa).
+    (function () {
+      var cartao =
+        '<div class="sk-card">' +
+        '<div class="sk" style="width:44px;height:44px;border-radius:12px;margin-bottom:16px"></div>' +
+        '<div class="sk" style="width:40px;height:14px;border-radius:999px;margin-bottom:8px"></div>' +
+        '<div class="sk" style="width:55%;height:16px;margin-bottom:10px"></div>' +
+        '<div class="sk" style="width:100%;height:11px;margin-bottom:6px"></div>' +
+        '<div class="sk" style="width:80%;height:11px"></div>' +
+        '<div style="margin-top:14px;padding-top:12px;border-top:1px solid #f1f5f9"><div class="sk" style="width:90px;height:10px"></div></div>' +
+        '</div>';
+      document.querySelector('[data-sk-cards]').innerHTML = new Array(8).join(cartao);
+
+      var avisos = [
+        [6000, 'lento', 'A conexão está lenta. O sistema continua carregando, não precisa recarregar a página.'],
+        [30000, 'lento', 'Está demorando mais que o normal. Aguarde mais um pouco; se nada mudar, recarregue a página.', true],
+      ];
+      avisos.forEach(function (a) {
+        setTimeout(function () { window.__avisoCarregamento(a[1], a[2], a[3]); }, a[0]);
+      });
+      window.__avisoCarregamento = function (tom, msg, comBotao) {
+        var status = document.querySelector('[data-sk-status]');
+        if (!status) return; // o app já carregou
+        if (status.dataset.tom === 'erro') return;
+        status.dataset.tom = tom;
+        status.querySelector('[data-sk-msg]').textContent = msg;
+        if (comBotao && !status.querySelector('button')) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = 'Recarregar';
+          b.onclick = function () { location.reload(); };
+          status.appendChild(b);
+        }
+      };
+    })();
+  </script>
 
   <footer class="max-w-6xl mx-auto px-4 pb-8 pt-4 text-center text-xs text-slate-400">
     Pratagy Beach &middot; Sistema interno de geração de artes
@@ -106,6 +171,9 @@
         Se este CDN for bloqueado, js/ui/icons.js cai no fallback inline. -->
   <script src="https://unpkg.com/lucide@1.40.0/dist/umd/lucide.min.js"></script>
 
-  <script type="module" src="./js/main.js"></script>
+  <!-- onerror: algum arquivo do app não chegou (rede caiu). Sem isso o skeleton
+       ficaria girando para sempre. -->
+  <script type="module" src="./js/main.js"
+    onerror="window.__avisoCarregamento('erro', 'Não foi possível carregar o sistema. Verifique a internet e recarregue a página.', true)"></script>
 </body>
 </html>

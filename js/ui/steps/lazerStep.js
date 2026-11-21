@@ -11,13 +11,16 @@
 
 import { getState, goToStep, goBack } from '../../state.js';
 import { icon } from '../icons.js';
-import { escapeHtml, debounce, slugify } from '../../utils.js';
+import { escapeHtml, debounce } from '../../utils.js';
 import { showToast, confirmModal } from '../common.js';
 import { comemorar } from '../confetti.js';
-import { ATRACOES, PAGINAS_INFANTIL, recursos, desenhar } from '../../lazer/pecas.js';
-import { imagem, limparCacheCap } from '../../lazer/kit.js';
+import { baixarRegistrando } from '../../nuvem/downloads.js';
+import { criarSincronia } from '../../lazer/nuvem.js';
+import { ATRACOES, PAGINAS_INFANTIL, SELOS, SELO_PADRAO, seloDoMes, recursos, desenhar } from '../../lazer/pecas.js';
+import { imagem } from '../../lazer/kit.js';
+import { carregarFontes, nomeArquivo, baixarBlob, jpg, salvarPeca, infoLazer } from '../../lazer/exportar.js';
 import {
-  carregar, salvar, temRascunho, descartarRascunho, lerArquivo, DIAS_SEMANA, VERSAO,
+  carregar, salvar, temRascunho, descartarRascunho, DIAS_SEMANA,
 } from '../../lazer/dados.js';
 
 // ------------------------------------------------------------------ esquema
@@ -35,7 +38,7 @@ const FORMULARIOS = {
       tipo: 'lista', c: 'teatral.linhas', r: 'Atrações no teatro', nomeItem: 'atração',
       dica: 'A ordem aqui é a ordem das linhas na peça. A Programação Completa também usa esta lista.',
       resumo: (i) => `${i.atracao || 'Nova atração'} · ${i.dia}`,
-      novo: () => ({ dia: 'Segunda-feira', datas: '', atracao: '', complemento: '', horario: '20h00', local: 'No teatro', destaque: false }),
+      novo: () => ({ dia: 'Segunda-feira', datas: '', atracao: '', complemento: '', horario: '20h00', local: 'No teatro' }),
       campos: [
         T('atracao', 'Atração', { ph: 'Xou da Xôxa' }),
         T('complemento', 'Complemento', { ph: 'Opcional. Ex.: Uma aventura congelante' }),
@@ -43,7 +46,6 @@ const FORMULARIOS = {
         T('datas', 'Datas', { ph: '3, 17 e 24', dica: 'Deixe vazio quando for toda semana.' }),
         T('horario', 'Horário', { ph: '20h00', curto: true }),
         T('local', 'Local', { ph: 'No teatro', curto: true }),
-        { tipo: 'toggle', c: 'destaque', r: 'Destacar em laranja' },
       ],
     },
     T('teatral.nota', 'Observação no rodapé', { ph: 'Às segundas-feiras não há espetáculo no teatro.' }),
@@ -122,6 +124,11 @@ const FORMULARIOS = {
     T('cine.local', 'Local', { ph: 'Teatro Pratagy' }),
   ],
   xuxa: [T('xuxa.quando', 'Datas', { ph: 'Sextas 6 e 20 de Novembro' }), T('xuxa.hora', 'Horário', { ph: '20H' }), T('xuxa.local', 'Local', { ph: 'Teatro' })],
+  magica: [
+    T('magica.quando', 'Datas', { ph: 'Segundas-feiras, dias 07 e 14/12', dica: 'O texto quebra em duas linhas na vírgula.' }),
+    T('magica.hora', 'Horário', { ph: '20h00' }),
+    T('magica.local', 'Local', { ph: 'No Teatro' }),
+  ],
   samba: [T('samba.quando', 'Data', { ph: 'Quarta-Feira, 25 de Novembro' }), T('samba.hora', 'Horário', { ph: 'às 21h00' }), T('samba.local', 'Local', { ph: 'Teatro' })],
   nordeste: [
     T('nordeste.quando', 'Quando', { ph: 'Toda quinta-feira', dica: 'Na TV, o texto quebra em duas linhas depois de "Toda" ou na vírgula.' }),
@@ -141,7 +148,6 @@ let diaInfantil = 'Segunda-feira';
 let raiz = null;
 const canvas = document.createElement('canvas');
 let ultimoRel = { reducoes: [], erros: [] };
-let fontesProntas = null;
 
 const atual = () => ATRACOES.find((a) => a.id === atracaoId);
 const formatoAtual = () => atual().formatos[formatoPorAtracao[atracaoId] || 0];
@@ -153,16 +159,6 @@ function escrever(caminho, valor) {
   const partes = caminho.split('.');
   const ultimo = partes.pop();
   partes.reduce((o, k) => o[k], prog)[ultimo] = valor;
-}
-
-function carregarFontes() {
-  if (!fontesProntas) {
-    fontesProntas = Promise.all([
-      ...['400', '600', '700', '750', '800'].map((p) => document.fonts.load(`${p} 40px "Fibra One"`)),
-      document.fonts.load('40px "Bebas Neue Pratagy"'),
-    ]).then(() => limparCacheCap());
-  }
-  return fontesProntas;
 }
 
 // ------------------------------------------------------------------ campos
@@ -335,6 +331,7 @@ const desenharPrevia = debounce(async () => {
     const R = await recursos(fmt, prog, imagem);
     if (atual() !== a || formatoAtual() !== fmt) return; // trocou no meio
     ultimoRel = desenhar(canvas, fmt, prog, R, pag);
+    if (fmt === formatoMiniatura(a) && pag === 0) porMiniatura(a.id, miniaturaDe(canvas, fmt));
     if (alvo && !alvo.contains(canvas)) {
       alvo.innerHTML = '';
       alvo.appendChild(canvas);
@@ -346,6 +343,54 @@ const desenharPrevia = debounce(async () => {
   }
   atualizarAvisos();
 }, 120);
+
+// --------------------------------------------------------------- miniaturas
+// As miniaturas do menu em assets/lazer/miniaturas mostram a programação
+// publicada (abrem na hora). Logo depois, cada uma é redesenhada com a
+// programação atual, para que um pôster trocado ou um texto alterado apareçam
+// também no menu. A peça aberta se atualiza a cada redesenho da prévia.
+const miniaturas = new Map(); // id da peça → dataURL
+const canvasMini = document.createElement('canvas');
+let geracaoMini = 0;
+
+const formatoMiniatura = (a) => a.formatos.find((f) => f.h > f.w) || a.formatos[0];
+
+/** Topo 3:4 da peça, 120×160 (o mesmo recorte de tools/miniaturas-lazer.py). */
+function miniaturaDe(origem, fmt) {
+  const s = document.createElement('canvas');
+  s.width = 120;
+  s.height = 160;
+  const g = s.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(origem, 0, 0, fmt.w, Math.min(fmt.h, (fmt.w * 4) / 3), 0, 0, 120, 160);
+  return s.toDataURL('image/jpeg', 0.85);
+}
+
+function porMiniatura(id, url) {
+  miniaturas.set(id, url);
+  const img = raiz?.querySelector(`[data-atracao="${id}"] img`);
+  if (img) img.src = url;
+}
+
+/** Redesenha todas as miniaturas em segundo plano, uma por vez, sem travar a tela. */
+async function atualizarMiniaturas() {
+  const geracao = ++geracaoMini;
+  await carregarFontes();
+  for (const a of ATRACOES) {
+    await new Promise((r) => setTimeout(r, 40));
+    if (geracao !== geracaoMini || !raiz || !document.body.contains(raiz)) return;
+    try {
+      const fmt = formatoMiniatura(a);
+      const R = await recursos(fmt, prog, imagem);
+      if (geracao !== geracaoMini) return;
+      desenhar(canvasMini, fmt, prog, R, 0);
+      porMiniatura(a.id, miniaturaDe(canvasMini, fmt));
+    } catch {
+      // fica a miniatura publicada
+    }
+  }
+}
+const atualizarMiniaturasDepois = debounce(atualizarMiniaturas, 2500);
 
 function atualizarAvisos() {
   const box = raiz?.querySelector('[data-avisos]');
@@ -367,35 +412,6 @@ function atualizarAvisos() {
 }
 
 // ----------------------------------------------------------------- download
-function nomeArquivo(a, fmt, pag) {
-  const p = fmt.paginas ? ` ${PAGINAS_INFANTIL[pag]}` : '';
-  return slugify(`${a.nome} ${fmt.nome}${p} ${prog.mes}`);
-}
-
-function baixarBlob(blob, nome) {
-  const url = URL.createObjectURL(blob);
-  const el = document.createElement('a');
-  el.href = url;
-  el.download = nome;
-  document.body.appendChild(el);
-  el.click();
-  el.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 3000);
-}
-
-const jpg = (c) => new Promise((ok, erro) => c.toBlob((b) => (b ? ok(b) : erro(new Error('Falha ao gerar a imagem.'))), 'image/jpeg', 0.92));
-
-async function exportar(c, a, fmt, pag, tipo) {
-  if (tipo === 'pdf') {
-    const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [210, 297] });
-    pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
-    pdf.save(`${nomeArquivo(a, fmt, pag)}.pdf`);
-  } else {
-    baixarBlob(await jpg(c), `${nomeArquivo(a, fmt, pag)}.jpg`);
-  }
-}
-
 async function baixarAtual(tipo, btn) {
   const a = atual();
   const fmt = formatoAtual();
@@ -404,7 +420,8 @@ async function baixarAtual(tipo, btn) {
   btn.disabled = true;
   btn.innerHTML = `${icon('spinner', { size: 16, className: 'spinner' })} Gerando…`;
   try {
-    await exportar(canvas, a, fmt, fmt.paginas ? pagina : 0, tipo);
+    const pag = fmt.paginas ? pagina : 0;
+    await baixarRegistrando(infoLazer(a, fmt, tipo.toUpperCase(), prog.mes, { pag }), () => salvarPeca(canvas, nomeArquivo(a, fmt, pag, prog.mes), tipo));
     showToast(`${a.nome} — ${fmt.nome} baixado.`, { type: 'success' });
     comemorar();
   } catch (err) {
@@ -426,13 +443,15 @@ async function baixarTodas(btn) {
     await carregarFontes();
     const tarefas = a.formatos.flatMap((fmt) => Array.from({ length: fmt.paginas || 1 }, (_, p) => [fmt, p]));
     let n = 0;
-    for (const [fmt, p] of tarefas) {
-      btn.innerHTML = `${icon('spinner', { size: 16, className: 'spinner' })} ${++n} de ${tarefas.length}…`;
-      const rel = desenhar(off, fmt, prog, await recursos(fmt, prog, imagem), p);
-      if (rel.erros.length) throw new Error(rel.erros[0]);
-      baixarBlob(await jpg(off), `${nomeArquivo(a, fmt, p)}.jpg`);
-      await new Promise((r) => setTimeout(r, 350)); // o navegador recusa downloads em rajada
-    }
+    await baixarRegistrando(infoLazer(a, null, 'JPG', prog.mes, { quantidade: tarefas.length }), async () => {
+      for (const [fmt, p] of tarefas) {
+        btn.innerHTML = `${icon('spinner', { size: 16, className: 'spinner' })} ${++n} de ${tarefas.length}…`;
+        const rel = desenhar(off, fmt, prog, await recursos(fmt, prog, imagem), p);
+        if (rel.erros.length) throw new Error(rel.erros[0]);
+        baixarBlob(await jpg(off), `${nomeArquivo(a, fmt, p, prog.mes)}.jpg`);
+        await new Promise((r) => setTimeout(r, 350)); // o navegador recusa downloads em rajada
+      }
+    });
     showToast(`${tarefas.length} peças de ${a.nome} baixadas.`, { type: 'success' });
     comemorar();
   } catch (err) {
@@ -444,54 +463,120 @@ async function baixarTodas(btn) {
 }
 
 // --------------------------------------------------------------- arquivos
-const statusSalvo = () => {
+// ------------------------------------------------- sincronização (planilha)
+let sincronia = null;
+const hora = (iso) => {
+  const d = iso ? new Date(iso) : null;
+  if (!d || isNaN(d)) return '';
+  const hoje = new Date().toDateString() === d.toDateString();
+  const h = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return hoje ? `às ${h}` : `em ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${h}`;
+};
+
+/** Linha de status sob o título: onde está a programação que aparece na tela. */
+function pintarStatus(e = sincronia?.estado() || { tipo: 'carregando' }) {
   const el = raiz?.querySelector('[data-status]');
   if (!el) return;
-  el.textContent = temRascunho()
-    ? `Alterações salvas neste navegador às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
-    : 'Sem alterações: esta é a programação publicada';
-};
+  const T = {
+    carregando: ['text-slate-400', 'Conferindo a versão mais recente…'],
+    salvando: ['text-slate-400', 'Salvando para todos os computadores…'],
+    sincronizado: ['text-emerald-700', `Salvo para todos os computadores ${hora(e.em)}${e.por ? ` por ${e.por}` : ''}.`],
+    publicada: ['text-slate-400', 'Sem alterações: esta é a programação publicada.'],
+    offline: ['text-amber-700', 'Sem internet: as alterações estão só neste computador e vão para os outros quando a conexão voltar.'],
+    indisponivel: ['text-amber-700', 'A planilha ainda não foi atualizada: as alterações estão só neste computador.'],
+    erro: ['text-brand-coral', `Não foi possível salvar na planilha (${e.mensagem || 'erro desconhecido'}). As alterações estão neste computador.`],
+    local: ['text-slate-400', 'Alterações salvas neste computador.'],
+  }[e.tipo] || ['text-slate-400', ''];
+  el.className = `mt-1 text-xs font-semibold ${T[0]}`;
+  el.textContent = T[1];
+}
 
 const salvarRascunho = debounce(() => {
   if (!salvar(prog)) {
-    showToast('O navegador não tem espaço para guardar este rascunho (imagens grandes). Use "Salvar programação" para não perder as alterações.', { type: 'error', duration: 6000 });
+    showToast('O navegador não tem espaço para guardar as alterações neste computador (imagens grandes). Use "Salvar programação" para guardá-las na planilha.', { type: 'error', duration: 6000 });
   }
-  statusSalvo();
 }, 400);
+
+function iniciarSincronia() {
+  sincronia?.parar();
+  const inicial = temRascunho();
+  sincronia = criarSincronia({
+    obter: () => prog,
+    aplicar: (p, { por, em, recebida }) => {
+      prog = p;
+      salvar(prog);
+      montarTudo();
+      if (recebida) showToast(`Programação atualizada: ${por || 'outro computador'} alterou ${hora(em)}.`, { type: 'info', duration: 5000 });
+    },
+    status: pintarStatus,
+    decidirConflito: async ({ por, em }) => {
+      const usarDeles = await confirmModal({
+        title: 'Outra pessoa alterou a programação',
+        message: `${por ? escapeHtml(por) : 'Outro computador'} salvou uma versão ${hora(em)} enquanto você editava. Qual vale para todos? A que não ficar é guardada na planilha.`,
+        confirmLabel: por ? `Usar a de ${escapeHtml(por.split(' ')[0])}` : 'Usar a outra versão',
+        cancelLabel: 'Manter a minha',
+      });
+      return usarDeles ? 'deles' : 'minha';
+    },
+    temRascunhoLocal: () => inicial,
+    ativo: () => Boolean(raiz && document.body.contains(raiz)),
+  });
+  pintarStatus({ tipo: 'carregando' });
+  sincronia.iniciar();
+}
 
 function alterou({ refazerForm = false } = {}) {
   if (refazerForm) montarFormulario();
   salvarRascunho();
+  sincronia?.alterou();
   desenharPrevia();
+  // outras peças podem usar o mesmo dado (mês, Shows Teatrais na Completa)
+  atualizarMiniaturasDepois();
 }
 
-function baixarProgramacao() {
-  const blob = new Blob([JSON.stringify(prog, null, 2)], { type: 'application/json' });
-  baixarBlob(blob, `programacao-lazer-${slugify(prog.mes)}-${VERSAO.slice(0, 4)}.json`);
-  showToast('Arquivo de programação baixado. Envie para quem vai continuar a edição.', { type: 'success' });
-}
-
-async function abrirProgramacao(file) {
-  try {
-    prog = await lerArquivo(file);
-    salvar(prog);
-    montarTudo();
-    showToast(`Programação de ${prog.mes} aberta.`, { type: 'success' });
-  } catch (err) {
-    showToast(err.message, { type: 'error', duration: 6000 });
+/**
+ * Salva já na planilha, sem esperar os 2,5 s do salvamento automático.
+ * Serve para quem quer ter certeza antes de fechar a tela ou avisar a equipe.
+ */
+async function salvarProgramacao(e) {
+  const btn = e.currentTarget;
+  salvar(prog);
+  if (!sincronia) return;
+  if (!sincronia.pendente() && sincronia.estado().tipo === 'sincronizado') {
+    showToast('A programação já está salva para todos os computadores.', { type: 'success' });
+    return;
   }
+  if (!sincronia.pendente() && sincronia.estado().tipo === 'publicada') {
+    showToast('Nada para salvar: esta é a programação publicada.', { type: 'info' });
+    return;
+  }
+  btn.disabled = true;
+  try {
+    await sincronia.enviarAgora();
+  } finally {
+    btn.disabled = false;
+  }
+  const T = {
+    sincronizado: ['Programação salva para todos os computadores.', 'success'],
+    salvando: ['Salvando para todos os computadores…', 'info'],
+    offline: ['Sem internet: a programação ficou salva neste computador e vai para os outros quando a conexão voltar.', 'error'],
+    indisponivel: ['A planilha ainda não foi atualizada: a programação ficou salva só neste computador.', 'error'],
+    local: ['Programação salva neste computador.', 'success'],
+  }[sincronia.estado().tipo] || ['Não foi possível salvar na planilha. As alterações estão neste computador.', 'error'];
+  showToast(T[0], { type: T[1], duration: T[1] === 'error' ? 6000 : 3000 });
 }
 
 async function voltarPublicada() {
   const ok = await confirmModal({
     title: 'Voltar à programação publicada?',
-    message: 'Todas as alterações feitas neste navegador serão descartadas. Se quiser guardá-las, use antes "Salvar programação".',
+    message: 'A programação volta à publicada em todos os computadores, e as alterações deste mês são descartadas.',
     confirmLabel: 'Descartar alterações',
     tone: 'danger',
   });
   if (!ok) return;
   prog = descartarRascunho();
   montarTudo();
+  sincronia?.alterou(); // a planilha também volta à publicada
   showToast('Programação publicada restaurada.', { type: 'success' });
 }
 
@@ -556,36 +641,122 @@ function botaoBaixar(tipo, ic, titulo, desc) {
     </button>`;
 }
 
+// ------------------------------------------------------------ menu de peças
+// Biblioteca de todas as peças que o Lazer pede. Nem todas entram todo mês, mas
+// ficam sempre prontas. Dois grupos com regra fixa, para peça nova caber sem
+// mexer no menu: programações (várias atividades numa peça, na ordem de uso) e
+// atrações (uma peça por evento, em ordem alfabética).
+const GRUPOS = [
+  { id: 'programacao', nome: 'Programações', dica: 'Várias atividades do mês numa peça' },
+  { id: 'atracao', nome: 'Atrações', dica: 'Uma peça por show, aula ou evento' },
+];
+const grupoDe = (a) => a.grupo || 'atracao';
+const ordemNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR');
+
+/** "Impressão A4" + "TV vertical" + "TV horizontal" -> "A4 e TV". */
+function formatosCurtos(a) {
+  const curto = (n) => (/A4/.test(n) ? 'A4' : /^TV/.test(n) ? 'TV' : /^Feed/.test(n) ? 'Feed' : n);
+  const nomes = [...new Set(a.formatos.map((f) => curto(f.nome)))];
+  const lista = nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0];
+  const paginas = a.formatos[0].paginas;
+  return paginas > 1 ? `${lista}, ${paginas} páginas` : lista;
+}
+
 function montarAtracoes() {
-  raiz.querySelector('[data-atracoes]').innerHTML = ATRACOES.map((a) => {
-    const sel = a.id === atracaoId;
-    return `<button type="button" data-atracao="${a.id}" aria-current="${sel ? 'true' : 'false'}" title="${a.resumo}"
-      class="rounded-lg border-2 px-3 py-1.5 font-fibra text-sm font-extrabold transition-colors
-        ${sel ? 'border-brand-deep bg-brand-deep text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-brand-vivid hover:text-brand-deep'}">
-      ${a.nome}
-    </button>`;
+  const nav = raiz.querySelector('[data-atracoes]');
+  const rolagem = nav.scrollTop;
+  nav.innerHTML = GRUPOS.map((g) => {
+    let pecas = ATRACOES.filter((a) => grupoDe(a) === g.id);
+    if (g.id === 'atracao') pecas = [...pecas].sort(ordemNome);
+    if (!pecas.length) return '';
+    return `
+      <section aria-labelledby="grupo-${g.id}" class="lz-grupo">
+        <h2 id="grupo-${g.id}" class="px-1">
+          <span class="font-fibra text-sm font-extrabold text-brand-deep">${g.nome}</span>
+        </h2>
+        <p class="px-1 text-[11px] leading-snug text-slate-400">${g.dica}</p>
+        <ul class="lz-pecas mt-2" role="list">
+          ${pecas.map((a) => itemPeca(a)).join('')}
+        </ul>
+      </section>`;
   }).join('');
+  // refazer o HTML zera a rolagem do menu (no desktop ele rola sozinho): mantém e
+  // garante que a peça escolhida esteja à vista
+  nav.scrollTop = rolagem;
+  const el = nav.querySelector('[aria-current="page"]');
+  if (el && nav.scrollHeight > nav.clientHeight) {
+    const topo = el.getBoundingClientRect().top - nav.getBoundingClientRect().top + nav.scrollTop;
+    if (topo < nav.scrollTop || topo + el.offsetHeight > nav.scrollTop + nav.clientHeight) {
+      nav.scrollTop = topo - (nav.clientHeight - el.offsetHeight) / 2;
+    }
+  }
+}
+
+function itemPeca(a) {
+  const sel = a.id === atracaoId;
+  return `
+    <li>
+      <button type="button" data-atracao="${a.id}" aria-current="${sel ? 'page' : 'false'}" title="${escapeHtml(a.resumo)}"
+        class="lz-peca group flex w-full items-center gap-3 rounded-xl p-1.5 pr-2 text-left transition-colors
+          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-blue
+          ${sel ? 'bg-brand-light/50' : 'hover:bg-white'}">
+        <img src="${miniaturas.get(a.id) || `assets/lazer/miniaturas/${a.id}.jpg`}" alt="" width="33" height="44" loading="lazy" decoding="async"
+          class="h-11 w-[33px] shrink-0 rounded-md bg-slate-200 object-cover shadow-sm transition
+            ${sel ? 'ring-2 ring-brand-deep ring-offset-2 ring-offset-brand-light/50' : 'ring-1 ring-slate-900/10 group-hover:ring-brand-vivid'}" />
+        <span class="min-w-0">
+          <span class="line-clamp-2 font-fibra text-sm leading-tight ${sel ? 'font-extrabold text-brand-deep' : 'font-bold text-slate-700 group-hover:text-brand-deep'}">${escapeHtml(a.nome)}</span>
+          <span class="mt-0.5 block truncate text-[11px] ${sel ? 'text-brand-deep/70' : 'text-slate-400'}">${formatosCurtos(a)}</span>
+        </span>
+      </button>
+    </li>`;
+}
+
+/**
+ * O mês da programação é escolhido pelo selo: o selo e o nome do mês ("Programação
+ * de…", Shows Teatrais, Cine) mudam juntos. Rascunhos e arquivos antigos, com mês
+ * digitado ou selo enviado, são trazidos para o selo do mês correspondente.
+ */
+function normalizarMes() {
+  const s = seloDoMes(prog.mes) || SELOS.find((o) => o.id === prog.seloMes) || SELOS.find((o) => o.id === SELO_PADRAO);
+  delete prog.selo; // selo enviado (versões anteriores do editor)
+  prog.seloMes = s.id;
+  prog.mes = s.mes;
+}
+
+function escolherSelo(id) {
+  const s = SELOS.find((o) => o.id === id);
+  if (!s || s.id === prog.seloMes) return;
+  prog.seloMes = s.id;
+  prog.mes = s.mes;
+  montarSelo();
+  raiz.querySelector(`[data-selo-mes="${s.id}"]`)?.focus();
+  alterou();
 }
 
 function montarSelo() {
-  raiz.querySelector('[data-selo]').innerHTML = `
-    <img src="${prog.selo || 'assets/lazer/icones/selo-novembro.png'}" alt="Selo do mês" class="h-10 w-auto" />
-    <div class="flex flex-col items-start">
-      <label class="cursor-pointer text-xs font-bold text-brand-blue hover:underline">
-        Trocar selo<input type="file" accept="image/png" data-upload="selo" class="sr-only" />
-      </label>
-      ${prog.selo ? '<button type="button" data-acao="selo-padrao" class="text-[11px] text-slate-400 hover:text-slate-600">Usar o selo publicado</button>' : ''}
-    </div>`;
+  raiz.querySelector('[data-selo]').innerHTML = SELOS.map((s) => {
+    const sel = s.id === prog.seloMes;
+    return `
+      <button type="button" role="radio" aria-checked="${sel}" tabindex="${sel ? 0 : -1}" data-selo-mes="${s.id}"
+        aria-label="${escapeHtml(s.nome)}" title="${escapeHtml(s.nome)}"
+        class="relative shrink-0 rounded-xl border-2 px-3 py-2 transition
+          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue
+          ${sel ? 'border-brand-deep bg-brand-light/30' : 'border-transparent opacity-45 grayscale hover:border-slate-200 hover:opacity-100 hover:grayscale-0'}">
+        <img src="${s.src}" alt="" class="h-11 w-auto sm:h-12" />
+        ${sel ? `<span class="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-brand-deep text-white ring-2 ring-white">${icon('check', { size: 12, strokeWidth: 3 })}</span>` : ''}
+      </button>`;
+  }).join('');
 }
 
 function montarTudo() {
-  raiz.querySelector('[data-mes]').value = prog.mes;
+  normalizarMes();
   montarSelo();
   montarAtracoes();
   montarFormulario();
   montarPreviaControles();
-  statusSalvo();
+  pintarStatus();
   desenharPrevia();
+  atualizarMiniaturas();
 }
 
 function trocarAtracao(id) {
@@ -595,7 +766,11 @@ function trocarAtracao(id) {
   montarFormulario();
   montarPreviaControles();
   desenharPrevia();
-  raiz.querySelector('[data-form]').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  // o menu é refeito: devolve o foco ao item escolhido (teclado)
+  raiz.querySelector(`[data-atracao="${id}"]`)?.focus({ preventScroll: true });
+  // no celular o formulário fica abaixo do menu: leva até ele
+  const empilhado = !window.matchMedia('(min-width: 1024px)').matches;
+  raiz.querySelector('[data-form]').scrollIntoView({ behavior: 'smooth', block: empilhado ? 'start' : 'nearest' });
 }
 
 // ------------------------------------------------------------------- passo
@@ -619,18 +794,14 @@ export function renderLazerStep(container) {
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div class="min-w-0">
           <h1 class="font-fibra text-2xl font-extrabold text-brand-deep">Editar a programação de lazer</h1>
-          <p class="mt-1 text-slate-500">Escolha a atração, altere as informações e baixe as peças. A prévia mostra a peça real.</p>
+          <p class="mt-1 text-slate-500">Escolha a peça, altere as informações e baixe. A prévia mostra a peça real.</p>
           <p data-status class="mt-1 text-xs font-semibold text-slate-400"></p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" data-salvar-arquivo
-            class="inline-flex items-center gap-1.5 rounded-lg border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:border-brand-blue hover:text-brand-deep">
+          <button type="button" data-salvar
+            class="inline-flex items-center gap-1.5 rounded-lg border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:border-brand-blue hover:text-brand-deep disabled:cursor-wait disabled:opacity-60">
             ${icon('save', { size: 14 })} Salvar programação
           </button>
-          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:border-brand-blue hover:text-brand-deep">
-            ${icon('folderOpen', { size: 14 })} Abrir programação
-            <input type="file" accept=".json,application/json" data-abrir-arquivo class="sr-only" />
-          </label>
           <button type="button" data-publicada
             class="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600">
             ${icon('undo', { size: 14 })} Voltar à programação publicada
@@ -638,33 +809,19 @@ export function renderLazerStep(container) {
         </div>
       </div>
 
-      <details class="mt-3 rounded-xl border-2 border-brand-vivid/30 bg-brand-light/20 px-4 py-3 text-sm text-brand-deep">
-        <summary class="cursor-pointer font-bold">Onde ficam as alterações e para que serve o arquivo de programação</summary>
-        <div class="mt-2 space-y-2 leading-relaxed text-slate-600">
-          <p>O que você altera aqui fica guardado <strong>só neste navegador, neste computador</strong>. Se você fechar a página e voltar depois, continua de onde parou. Mas outra pessoa, ou você em outro computador, não vê essas alterações: o sistema não tem um servidor para guardá-las.</p>
-          <p>Para continuar em outro computador ou passar a edição a um colega:</p>
-          <ol class="list-decimal space-y-1 pl-5">
-            <li>Clique em <strong>Salvar programação</strong>. O navegador baixa um arquivo <code>.json</code> com todas as informações (textos, pôster e selo).</li>
-            <li>Envie esse arquivo por e-mail ou WhatsApp, ou guarde na pasta da equipe.</li>
-            <li>No outro computador, abra o Sistema de Artes, entre em <strong>Esportes e Lazer › Editar a programação do mês</strong> e clique em <strong>Abrir programação</strong>, escolhendo o arquivo.</li>
-          </ol>
-          <p>As peças prontas do catálogo não mudam com estas edições. Para atualizar o catálogo para todos, envie o arquivo de programação ao Marketing.</p>
+      <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border-2 border-slate-200 bg-white px-4 py-3">
+        <div class="min-w-0">
+          <p id="rotulo-mes" class="font-fibra text-base font-extrabold text-brand-deep">Mês da programação</p>
+          <p id="dica-mes" class="mt-0.5 max-w-sm text-xs leading-snug text-slate-500">O selo e o nome do mês mudam juntos em todas as peças.</p>
         </div>
-      </details>
-
-      <div class="mt-5 flex flex-wrap items-center gap-4 rounded-2xl border-2 border-slate-200 bg-white p-3">
-        <label class="flex items-center gap-2 text-sm font-semibold text-slate-600">
-          Mês
-          <input type="text" data-mes class="${CLASSE_INPUT} w-40" aria-describedby="dica-mes" />
-        </label>
-        <p id="dica-mes" class="text-xs text-slate-400">Aparece em "Programação de…", nos Shows Teatrais e no Cine.</p>
-        <div data-selo class="ml-auto flex items-center gap-3"></div>
+        <div data-selo role="radiogroup" aria-labelledby="rotulo-mes" aria-describedby="dica-mes"
+          class="-m-2 flex max-w-full gap-2 overflow-x-auto p-2 sm:ml-auto"></div>
       </div>
 
-      <nav aria-label="Atrações" data-atracoes class="mt-4 flex flex-wrap gap-1.5"></nav>
-
-      <div class="mt-3 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
-        <form data-form class="min-w-0" onsubmit="return false"></form>
+      <div class="mt-5 grid items-start gap-6 lg:grid-cols-[224px_minmax(0,1fr)_400px] lg:gap-5">
+        <nav aria-label="Peças do Lazer" data-atracoes
+          class="lz-menu rounded-2xl bg-slate-100/80 p-2 lg:sticky lg:top-40 lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto"></nav>
+        <form data-form class="min-w-0 scroll-mt-52 md:scroll-mt-40" onsubmit="return false"></form>
         <aside class="lg:sticky lg:top-40">
           <div data-controles></div>
           <div data-previa class="mt-3 flex max-h-[62vh] justify-center overflow-hidden rounded-2xl border-2 border-slate-200 bg-slate-100 p-3
@@ -680,15 +837,15 @@ export function renderLazerStep(container) {
   raiz = container.querySelector('[data-lazer-root]');
 
   raiz.querySelector('[data-back]').addEventListener('click', goBack);
-  raiz.querySelector('[data-salvar-arquivo]').addEventListener('click', baixarProgramacao);
-  raiz.querySelector('[data-abrir-arquivo]').addEventListener('change', (e) => {
-    if (e.target.files[0]) abrirProgramacao(e.target.files[0]);
-    e.target.value = '';
-  });
+  raiz.querySelector('[data-salvar]').addEventListener('click', salvarProgramacao);
   raiz.querySelector('[data-publicada]').addEventListener('click', voltarPublicada);
-  raiz.querySelector('[data-mes]').addEventListener('input', (e) => {
-    prog.mes = e.target.value;
-    alterou();
+  // Selo do mês: clique ou setas (padrão de grupo de rádio)
+  raiz.querySelector('[data-selo]').addEventListener('keydown', (e) => {
+    const passo = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!passo) return;
+    e.preventDefault();
+    const i = SELOS.findIndex((s) => s.id === prog.seloMes);
+    escolherSelo(SELOS[(i + passo + SELOS.length) % SELOS.length].id);
   });
 
   // Edição de campos (delegada: o formulário é remontado ao trocar de atração)
@@ -705,16 +862,11 @@ export function renderLazerStep(container) {
 
   raiz.addEventListener('change', async (e) => {
     const tipo = e.target.dataset.upload;
-    if (!tipo || !e.target.files[0]) return;
+    if (tipo !== 'poster' || !e.target.files[0]) return;
     try {
-      if (tipo === 'poster') {
-        prog.cine.poster = await lerImagem(e.target.files[0], { max: 1800, tipo: 'image/jpeg' });
-        prog.cine.enquadramento = { zoom: 1, cx: 0.5, cy: 0.5 };
-      } else {
-        prog.selo = await lerImagem(e.target.files[0], { max: 1600, tipo: 'image/png' });
-        montarSelo();
-      }
-      alterou({ refazerForm: tipo === 'poster' });
+      prog.cine.poster = await lerImagem(e.target.files[0], { max: 1800, tipo: 'image/jpeg' });
+      prog.cine.enquadramento = { zoom: 1, cx: 0.5, cy: 0.5 };
+      alterou({ refazerForm: true });
     } catch {
       showToast('Não foi possível abrir esta imagem. Use um arquivo JPG ou PNG.', { type: 'error' });
     }
@@ -724,6 +876,7 @@ export function renderLazerStep(container) {
   raiz.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.seloMes) return escolherSelo(b.dataset.seloMes);
     if (b.dataset.atracao) return trocarAtracao(b.dataset.atracao);
     if (b.dataset.ir) return trocarAtracao(b.dataset.ir);
     if (b.dataset.formato) {
@@ -749,11 +902,6 @@ export function renderLazerStep(container) {
       prog.cine.enquadramento = { zoom: 1, cx: 0.5, cy: 0.5 };
       return alterou({ refazerForm: true });
     }
-    if (acao === 'selo-padrao') {
-      prog.selo = null;
-      montarSelo();
-      return alterou();
-    }
     const lista = ler(b.dataset.lista);
     const i = Number(b.dataset.i);
     if (acao === 'adicionar') {
@@ -775,6 +923,7 @@ export function renderLazerStep(container) {
   });
 
   montarTudo();
+  iniciarSincronia();
 }
 
 /** Encontra o esquema da lista pelo caminho (ignora os índices numéricos). */

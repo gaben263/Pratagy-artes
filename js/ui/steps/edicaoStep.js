@@ -9,6 +9,7 @@ import { bodyBF, wireBF, prontoBF } from '../../blackfriday/editorBF.js';
 import { adicionarEAbrirFolha } from './folhaBottonStep.js';
 import { abrirCadastroPrato } from '../../ab/cadastroPrato.js';
 import { atualizarProvisoriosSeAntigos } from '../../ab/provisorios.js';
+import { abrirSugestaoCorrecao } from '../../ab/sugerirCorrecao.js';
 
 // Listener único (registrado uma vez) que fecha o dropdown de busca ao
 // clicar fora dele, evitando acumular listeners a cada remontagem do passo.
@@ -241,6 +242,18 @@ function wireBuscaAB(container, initialState) {
   esInput.value = initialState.textoEs;
   avisoProvisorio.classList.toggle('hidden', !String(initialState.libraryEntryId || '').startsWith('prov-'));
 
+  // Sugerir correção: só com um prato escolhido. A placa segue com o texto oficial.
+  const sugerir = container.querySelector('[data-sugerir-correcao]');
+  const mostrarSugerir = (temPrato) => {
+    sugerir.classList.toggle('hidden', !temPrato);
+    sugerir.classList.toggle('inline-flex', temPrato);
+  };
+  mostrarSugerir(Boolean(initialState.texto));
+  sugerir.addEventListener('click', () => {
+    const { texto, textoEs, libraryEntryId } = getState();
+    abrirSugestaoCorrecao({ pt: texto, es: textoEs, provisorio: String(libraryEntryId || '').startsWith('prov-') });
+  });
+
   // Os campos de nome e tradução são somente leitura de propósito: o texto da
   // arte de A&B só pode vir da biblioteca oficial, para não entrar no buffet
   // uma grafia divergente da validada. Quem preenche é selectEntry().
@@ -249,6 +262,7 @@ function wireBuscaAB(container, initialState) {
     esInput.value = entry.es;
     setState({ texto: entry.pt, textoEs: entry.es, libraryEntryId: entry.id });
     avisoProvisorio.classList.toggle('hidden', !entry.provisorio);
+    mostrarSugerir(true);
     results.classList.add('hidden');
     searchInput.value = '';
   }
@@ -353,6 +367,10 @@ function bodyAB() {
         </label>
         <input type="text" data-es-input readonly tabindex="-1" placeholder="Selecione um item na busca acima"
           class="w-full cursor-default select-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-600 outline-none" />
+        <button type="button" data-sugerir-correcao
+          class="mt-2 hidden items-center gap-1.5 rounded-lg px-1 py-0.5 text-xs font-bold text-brand-blue transition-colors hover:text-brand-deep hover:underline">
+          ${icon('edit', { size: 13 })} Encontrou um erro no nome ou na tradução? Sugerir correção
+        </button>
       </div>
 
       <p class="flex items-start gap-1.5 text-xs text-slate-400">

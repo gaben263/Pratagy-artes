@@ -21,6 +21,7 @@ import { getCachedImage } from '../previewPanel.js';
 import { icon } from '../icons.js';
 import { showToast, confirmModal } from '../common.js';
 import { comemorar } from '../confetti.js';
+import { baixarRegistrando } from '../../nuvem/downloads.js';
 import { escapeHtml } from '../../utils.js';
 
 const MAX_POR_BOTTON = 50;
@@ -258,7 +259,18 @@ async function gerarPDF(container) {
       imagens.set(item.id, canvas.toDataURL('image/jpeg', 0.92));
     }
     const folhas = montarFolhas(pecas);
-    exportFolhasPDF(folhas, imagens, `bf-2026-bottons-folha-a4-${pecas.length}un`, 'JPEG');
+    // Sem nomes no registro: são colaboradores (LGPD). Só a peça e a quantidade.
+    await baixarRegistrando(
+      {
+        setorId: 'blackfriday',
+        setor: 'Black Friday',
+        peca: 'Folha A4 de bottons',
+        formato: `${plural(folhas.length, 'folha', 'folhas')} A4`,
+        tipo: 'PDF (folha A4)',
+        quantidade: pecas.length,
+      },
+      async () => exportFolhasPDF(folhas, imagens, `bf-2026-bottons-folha-a4-${pecas.length}un`, 'JPEG')
+    );
     setState({ exported: true });
     showToast(`PDF gerado com ${plural(pecas.length, 'botton', 'bottons')} em ${plural(folhas.length, 'folha', 'folhas')}.`, {
       type: 'success',

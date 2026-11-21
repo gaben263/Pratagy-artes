@@ -1,48 +1,56 @@
 // Programação de lazer do mês, em campos editáveis.
 //
 // PROGRAMACAO_PUBLICADA é a versão oficial (a mesma das peças prontas do
-// catálogo). O que o usuário edita vira um rascunho salvo só neste navegador
-// (localStorage). Para levar a edição a outro computador ou a um colega, o
-// editor baixa/abre um "arquivo de programação" (.json) com este mesmo formato.
+// catálogo). O que o usuário edita fica salvo neste navegador (localStorage) e
+// na planilha do Sistema de Artes (js/lazer/nuvem.js), que leva a edição aos
+// outros computadores.
 //
 // Para virar o mês: atualize este objeto junto com as peças do catálogo e
 // troque VERSAO (o rascunho antigo de quem editou o mês passado é descartado).
 
-export const VERSAO = '2026-11-b';
+export const VERSAO = '2026-12-b';
 const CHAVE = 'pratagy-lazer-programacao';
 
 const TP = 'Tablado próximo ao teatro';
 const PG = 'Área do playground';
-const GM = 'Gramado multicultural';
+const AK = 'Área kids';
 const A = (hora, atividade, local = '') => ({ hora, atividade, local });
 
 export const PROGRAMACAO_PUBLICADA = {
   versao: VERSAO,
-  mes: 'Novembro',
-  selo: null, // null = selo padrão do mês (assets/lazer/icones/selo-novembro.png)
+  mes: 'Dezembro',
+  // Selo de todas as peças que o levam (Programação Completa e Infantil): um id de
+  // SELOS em pecas.js. O editor escolhe o mês pelo selo, então `mes` acompanha `seloMes`.
+  seloMes: 'dezembro',
 
   teatral: {
     linhas: [
-      { dia: 'Terça-feira', datas: '3, 17 e 24', atracao: 'Frozen', complemento: 'Uma aventura congelante', horario: '20h00', local: 'No teatro', destaque: true },
-      { dia: 'Quarta-feira', datas: '4 e 18', atracao: 'Show Udara', complemento: 'Dança afro-brasileira', horario: '21h00', local: 'No teatro', destaque: false },
-      { dia: 'Quarta-feira', datas: '25', atracao: 'Show Samba', complemento: '', horario: '21h00', local: 'No teatro', destaque: false },
-      { dia: 'Quinta-feira', datas: '', atracao: 'Show Nordeste', complemento: '', horario: '21h00', local: 'No teatro', destaque: false },
-      { dia: 'Sexta-feira', datas: '13 e 27', atracao: 'Show Fadas e Duendes', complemento: '', horario: '20h00', local: 'No teatro', destaque: false },
-      { dia: 'Sexta-feira', datas: '6 e 20', atracao: 'Xou da Xôxa', complemento: '', horario: '20h00', local: 'No teatro', destaque: false },
-      { dia: 'Sábado', datas: '', atracao: 'Tributo a Michael Jackson', complemento: '', horario: '21h00', local: 'No teatro', destaque: false },
-      { dia: 'Domingo', datas: '', atracao: 'Cine Pratagy', complemento: 'Hotel Transilvânia 4', horario: '19h30', local: 'No teatro', destaque: false },
+      { dia: 'Segunda-feira', datas: '7 e 14', atracao: 'Show de Mágica', complemento: 'Com o mágico Jesus Rojo', horario: '20h00', local: 'No teatro' },
+      { dia: 'Terça-feira', datas: '', atracao: 'Show Udara', complemento: 'Dança afro-brasileira', horario: '21h00', local: 'No teatro' },
+      { dia: 'Quarta-feira', datas: '', atracao: 'Show Samba', complemento: '', horario: '21h00', local: 'No teatro' },
+      { dia: 'Quinta-feira', datas: '', atracao: 'Show Nordeste', complemento: '', horario: '21h00', local: 'No teatro' },
+      { dia: 'Sexta-feira', datas: '4 e 18', atracao: 'Xou da Xôxa', complemento: '', horario: '20h00', local: 'No teatro' },
+      { dia: 'Sexta-feira', datas: '11 e 25', atracao: 'Show Fadas e Duendes', complemento: '', horario: '20h00', local: 'No teatro' },
+      { dia: 'Sábado', datas: '', atracao: 'Tributo a Michael Jackson', complemento: '', horario: '21h00', local: 'No teatro' },
+      { dia: 'Domingo', datas: '', atracao: 'Cine Pratagy', complemento: 'Operação Presente', horario: '19h30', local: 'No teatro' },
     ],
-    nota: 'Às segundas-feiras não há espetáculo no teatro.',
+    nota: 'Nas demais segundas-feiras não há espetáculo no teatro.',
   },
 
   // Entram na Programação Completa junto com os Shows Teatrais (em ordem de dia e
-  // horário). Uma atração que já está nos Shows Teatrais não é repetida.
+  // horário). Uma atração que já está nos Shows Teatrais não é repetida. Com mais
+  // cards, a peça aperta a manchete e os espaços antes de diminuir os cards.
   outras: {
     linhas: [
-      { dia: 'Terça-feira', datas: '17 e 24', atracao: 'Aula de Alongamento', complemento: '', horario: '07h00', local: 'No tablado em frente à academia' },
-      { dia: 'Sexta-feira', datas: '20', atracao: 'Sunset Pratagy', complemento: 'Voz e violão com Well Filho', horario: '16h30 às 17h45', local: 'Na praia' },
-      { dia: 'Sábado', datas: '21', atracao: 'Dance Party Pratagy', complemento: 'Com a equipe Peixe-Boi', horario: '16h00', local: 'Na piscina' },
-      { dia: 'Domingo', datas: '8, 15 e 22', atracao: 'Bingo', complemento: '', horario: '17h00', local: 'Na área da piscina' },
+      { dia: 'Segunda e terça', datas: '7 e 15', atracao: 'Festa da Espuma', complemento: '', horario: '14h00', local: 'Na área kids' },
+      { dia: 'Segunda-feira', datas: '21', atracao: 'Solstício de Verão', complemento: 'DJ Prestígio e alongamento com Sax', horario: '15h00', local: 'Na praia' },
+      { dia: 'Terça-feira', datas: '8 e 15', atracao: 'Dance Party Pratagy', complemento: 'Com a equipe Peixe-Boi', horario: '16h00', local: 'Na piscina' },
+      { dia: 'Terça e quarta', datas: '22 e 30', atracao: 'Sunset Pratagy', complemento: 'Voz e violão com Well Filho', horario: '16h30 às 17h45', local: 'Na praia' },
+      { dia: 'Quinta-feira', datas: '17', atracao: 'Cine Praia Pratagy', complemento: 'Sessão Cinema Família', horario: '18h00', local: 'Na praia' },
+      { dia: 'Sábado', datas: '5 e 12', atracao: 'H3Samba', complemento: '', horario: '12h15', local: 'No bar da piscina' },
+      { dia: 'Sábado e terça', datas: '26 e 29', atracao: 'Festa das Cores', complemento: '', horario: '16h00', local: 'Na praia' },
+      { dia: 'Domingo', datas: '13', atracao: 'Circuito Kids', complemento: 'Pula-pula e inflável', horario: '14h00 às 16h00', local: 'No gramado multicultural' },
+      { dia: 'Domingo', datas: '6 e 13', atracao: 'Bingo', complemento: '', horario: '17h00', local: 'Na área da piscina' },
     ],
   },
 
@@ -51,7 +59,7 @@ export const PROGRAMACAO_PUBLICADA = {
     local: 'Bar da Piscina',
     dias: [
       { dia: 'Segunda', estilo: 'MPB' },
-      { dia: 'Terça', estilo: 'Samba com H3Samba' },
+      { dia: 'Terça', estilo: 'Eclético' },
       { dia: 'Quarta', estilo: 'Sertanejo com Jonas Melo' },
       { dia: 'Quinta', estilo: 'Samba e pagode' },
       { dia: 'Sexta', estilo: 'Forró com Manu Paes' },
@@ -64,10 +72,12 @@ export const PROGRAMACAO_PUBLICADA = {
     todosOsDias: [A('10h15', 'Alongamento'), A('10h30', 'Momento esporte'), A('11h30', 'Hidro recreativa'), A('14h30', 'Jogos e desafios')],
     blocos: [
       { quando: 'Segundas e quartas', hora: '16h15', atividade: 'Hidro recreativa' },
-      { quando: 'Demais dias', hora: '16h00', atividade: 'Aula de dança' },
+      { quando: 'Demais dias', hora: '16h15', atividade: 'Aula de dança' },
     ],
   },
 
+  // Fitness e Step não estão na programação de dezembro: seguem os de novembro
+  // até o Lazer mandar as aulas do mês.
   fitness: {
     blocos: [
       { dia: 'Segunda-feira', datas: '9 e 23', atividades: [A('16h30', 'Aula de Aeróbico')], local: 'Tablado próximo à academia' },
@@ -86,35 +96,36 @@ export const PROGRAMACAO_PUBLICADA = {
     aviso: 'Nestes dias não haverá atividade na piscina à tarde',
   },
 
-  bingo: { quando: 'Domingos 8, 15 e 22 de Novembro', hora: '17H', local: 'Área da Piscina' },
+  bingo: { quando: 'Domingos 6 e 13 de Dezembro', hora: '17H', local: 'Área da Piscina' },
 
   cine: { poster: null, enquadramento: { zoom: 1, cx: 0.5, cy: 0.5 }, dia: 'Domingo', hora: '19H30', local: 'Teatro Pratagy' },
 
-  xuxa: { quando: 'Sextas 6 e 20 de Novembro', hora: '20H', local: 'Teatro' },
-  samba: { quando: 'Quarta-Feira, 25 de Novembro', hora: 'às 21h00', local: 'Teatro' },
+  xuxa: { quando: 'Sextas 4 e 18 de Dezembro', hora: '20H', local: 'Teatro' },
+  magica: { quando: 'Segundas-feiras, dias 07 e 14/12', hora: '20h00', local: 'No Teatro' },
+  samba: { quando: 'Toda quarta-feira', hora: 'às 21h00', local: 'Teatro' },
   nordeste: { quando: 'Toda quinta-feira', hora: 'às 21h00', local: 'Teatro' },
 
   infantil712: {
     dias: {
-      'Segunda-feira': [A('10:00', 'Resgate de brincadeiras', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Atividades molhadas', 'Resort'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Momento desportivo', PG), A('15:00', 'Basquete', 'Área kids'), A('15:30', 'Momento hidratação', TP), A('16:00', 'Vôlei Xiga', 'Área kids'), A('17:30', 'Hora do banho'), A('19:00', 'Jantar do colorido'), A('19:50', 'Batalha musical')],
-      'Terça-feira': [A('10:00', 'Funcional kids', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Vamos ao Acqua Park'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Momento diversão', PG), A('15:00', 'Circuito animado', PG), A('15:30', 'Momento hidratação', TP), A('16:00', 'Caça ao autógrafo'), A('17:30', 'Hora do banho')],
-      'Quarta-feira': [A('10:00', 'Corrida de revezamento', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Vamos ao Acqua Park'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Jogo do arremesso', PG), A('15:00', 'Bexiga maluca', 'Área kids'), A('15:30', 'Momento hidratação', TP), A('16:00', 'Momento radical'), A('17:30', 'Hora do banho'), A('19:00', 'Jantar do chapéu'), A('19:50', 'Resgate de brincadeiras', GM)],
-      'Quinta-feira': [A('10:00', 'Gincana das cores', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Vamos ao Acqua Park'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Brincadeiras com balões', 'Área kids'), A('15:00', 'Quiz de perguntas e respostas'), A('15:30', 'Momento hidratação', TP), A('16:00', 'Resgate de brincadeiras', 'Área kids'), A('17:30', 'Hora do banho'), A('19:00', 'Jantar dos heróis', 'Restaurante'), A('19:50', 'Avance o cone', GM)],
-      'Sexta-feira': [A('10:00', 'Pique-bandeirinha'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Vamos ao Acqua Park'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Quem sou eu?', 'Área kids'), A('15:00', 'Campo minado', PG), A('15:30', 'Momento hidratação', TP), A('16:00', 'Voleiçol'), A('17:30', 'Hora do banho')],
-      'Sábado': [A('10:00', 'Corrida de balões', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Vamos ao Acqua Park'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Jokenpô', PG), A('15:00', 'Caça ao tesouro', 'Pelo resort'), A('15:30', 'Momento hidratação', TP), A('16:00', 'Gira o cone em equipe'), A('17:30', 'Hora do banho'), A('19:00', 'Jantar do encantado', 'Restaurante'), A('19:50', 'Jogos cooperativos', GM)],
-      'Domingo': [A('10:15', 'Torta na cara', PG), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Vamos ao Acqua Park'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Hora da diversão', PG), A('15:00', 'Jogo do arremesso'), A('16:00', 'Proteja sua torre', PG), A('17:30', 'Hora do banho'), A('19:30', 'Cineminha kids', 'Teatro')],
+      'Segunda-feira': [A('10:00', 'Resgate de brincadeiras', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Piscina', 'Resort'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Momento interação', AK), A('15:00', 'Alvo das cores', AK), A('15:30', 'Hidratação kids', 'Teatro'), A('16:00', 'Passe 10', 'Pelo resort'), A('17:00', 'Hora do banho'), A('19:00', 'Jantar do colorido', 'Restaurante'), A('19:50', 'Pique-bandeira (dias 21 e 28)', 'Gramado')],
+      'Terça-feira': [A('10:00', 'Funcional kids', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Vamos ao Acqua Park'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Brincadeiras com bambolê', AK), A('15:00', 'Passe a bola', AK), A('15:30', 'Momento hidratação', 'Teatro'), A('16:00', 'Caça ao autógrafo', 'Pelo resort'), A('17:30', 'Hora do banho'), A('19:00', 'Jantar do óculos', 'Varanda do restaurante'), A('19:50', 'Revezamento criativo', 'Gramado')],
+      'Quarta-feira': [A('10:00', 'Maratona kids', 'Praia'), A('10:30', 'Hidratação kids', 'Teatro'), A('10:50', 'Vamos ao Acqua Park'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Bexiga maluca', AK), A('15:00', 'Abelha rainha', AK), A('15:30', 'Hidratação kids', 'Teatro'), A('16:00', 'Caça aos elementos da natureza', 'Pelo resort'), A('17:00', 'Hora do banho'), A('19:00', 'Jantar do pirata', 'Restaurante'), A('19:50', 'Tubarão e peixinhos', 'Gramado')],
+      'Quinta-feira': [A('10:00', 'Jogos interativos', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Vamos ao Acqua Park'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Miniolimpíadas', AK), A('15:00', 'Desafio dos exploradores', AK), A('15:30', 'Momento hidratação', 'Teatro'), A('16:00', 'Gira o cone', AK), A('17:00', 'Hora do banho'), A('19:00', 'Jantar do chapéu', 'Restaurante'), A('19:50', 'Avance o cone', 'Gramado')],
+      'Sexta-feira': [A('10:00', 'Circuito de obstáculos', 'Praia'), A('10:30', 'Hidratação kids', 'Teatro'), A('10:50', 'Vamos ao Acqua Park'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Quiz divertido', AK), A('15:00', 'Campo minado', AK), A('15:30', 'Momento hidratação', 'Teatro'), A('16:00', 'Jokenpô', AK), A('17:00', 'Hora do banho'), A('20:00', 'Show no teatro', 'Teatro')],
+      'Sábado': [A('10:00', 'Corrida dos balões', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Vamos ao Acqua Park'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Resgate de brincadeiras', PG), A('15:00', 'Acerte o gol', 'Dependências do resort'), A('15:30', 'Hidratação kids', 'Teatro'), A('16:00', 'Jogo das cores', AK), A('17:30', 'Hora do banho'), A('19:00', 'Jantar neon', 'Restaurante'), A('19:50', 'Queimada russa', AK)],
+      'Domingo': [A('10:15', 'Torta na cara', 'Piscina'), A('10:30', 'Hidratação kids', 'Teatro'), A('10:50', 'Vamos ao Acqua Park'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Hora da diversão', AK), A('15:00', 'Passe 10', AK), A('16:00', 'Vôlei Xiga', AK), A('17:00', 'Hora do banho'), A('19:30', 'Cine Pratagy', 'Teatro')],
     },
   },
 
   infantil46: {
     dias: {
-      'Segunda-feira': [A('10:00', 'Resgate de brincadeiras', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('11:00', 'Atividades aquáticas', 'Resort'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Momento integração', 'Área kids'), A('15:00', 'Brincando no parquinho', 'Área kids'), A('15:30', 'Momento hidratação', TP), A('16:00', 'Caça ao tesouro da natureza'), A('17:30', 'Hora do banho'), A('19:00', 'Jantar do colorido', 'Restaurante'), A('19:50', 'Batalha musical', 'Teatro')],
-      'Terça-feira': [A('10:00', 'Funcional kids', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Vamos ao Acqua Park'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Interação kids', PG), A('15:00', 'Diversão kids', PG), A('15:30', 'Momento hidratação', TP), A('16:00', 'Passa bexiga', 'Área kids'), A('17:30', 'Hora do banho')],
-      'Quarta-feira': [A('10:00', 'Corrida de revezamento', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Vamos ao Acqua Park'), A('12:00', 'Almoço kids', 'Restaurante'), A('14:00', 'Criart', 'Kids club'), A('15:00', 'Movimentart', PG), A('16:00', 'Tesouro das cores'), A('17:30', 'Hora do banho'), A('19:00', 'Jantar do chapéu', 'Restaurante'), A('19:50', 'Circuito do bambolê', 'Área kids')],
-      'Quinta-feira': [A('10:00', 'Gincana das cores', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Vamos ao Acqua Park'), A('12:00', 'Almoço kids', 'Restaurante'), A('14:00', 'Momento diversão'), A('15:00', 'Quente ou frio', 'Área kids'), A('15:30', 'Momento hidratação', TP), A('16:00', 'Caixa musical', 'Área kids'), A('17:30', 'Hora do banho'), A('19:00', 'Jantar dos heróis', 'Restaurante'), A('19:50', 'Meu herói favorito', PG)],
-      'Sexta-feira': [A('10:00', 'Pique-bandeirinha', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Vamos ao Acqua Park'), A('12:00', 'Almoço kids', 'Restaurante'), A('14:00', 'Criart', 'Kids club'), A('15:00', 'Circuito animado', PG), A('15:30', 'Momento hidratação', TP), A('16:00', 'Circuito das argolas'), A('17:30', 'Hora do banho')],
-      'Sábado': [A('10:00', 'Corrida dos balões', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Vamos ao Acqua Park'), A('12:00', 'Almoço kids', 'Restaurante'), A('14:00', 'Brincadeiras cantadas', 'Área kids'), A('15:00', 'Coelho sai da toca', PG), A('15:30', 'Momento hidratação', TP), A('16:00', 'Contos de fadas', 'Pelo resort'), A('17:30', 'Hora do banho'), A('19:00', 'Jantar do encantado', 'Restaurante'), A('19:50', 'Buscando a Cinderela', PG)],
-      'Domingo': [A('10:15', 'Torta na cara', PG), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Vamos ao Acqua Park'), A('12:00', 'Almoço kids', 'Restaurante'), A('14:00', 'Hora da diversão', 'Área kids'), A('15:00', 'Pique-esconde', PG), A('16:00', 'Bolinhas ao alvo', 'Área kids'), A('17:30', 'Hora do banho'), A('19:30', 'Cineminha kids', 'Teatro')],
+      'Segunda-feira': [A('10:00', 'Funcional kids', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Atividades molhadas', 'Piscina do resort'), A('12:00', 'Almoço com os tios', 'Restaurante'), A('14:00', 'Momento integração', 'Kids club'), A('15:00', 'Quem sou eu?', PG), A('15:30', 'Momento hidratação', TP), A('16:00', 'Caça às bolinhas', 'Pelo resort'), A('17:30', 'Hora do banho'), A('19:00', 'Jantar do colorido', 'Restaurante'), A('19:50', 'Sequência das cores (dias 21 e 28)', PG)],
+      'Terça-feira': [A('10:00', 'Funcional kids', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Pique sardinha', 'Acqua Park'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Momento interação', 'Kids club'), A('15:30', 'Momento hidratação', TP), A('16:00', 'Brincadeiras cantadas', 'Kids club'), A('19:00', 'Jantar do óculos', 'Restaurante'), A('19:50', 'Revezamento criativo', PG)],
+      'Quarta-feira': [A('10:00', 'Maratona kids', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Atividades molhadas', 'Acqua Park'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Criart', 'Kids club'), A('15:00', 'Movimentar-se', PG), A('15:30', 'Hidratação kids', TP), A('16:00', 'Era uma vez', 'Dependências do resort'), A('17:00', 'Hora do banho'), A('19:00', 'Jantar do óculos', 'Teatro'), A('19:50', 'Circuito kids', AK)],
+      'Quinta-feira': [A('10:00', 'Jogos interativos', 'Praia'), A('10:30', 'Hidratação kids', 'Teatro'), A('10:50', 'Atividades molhadas', 'Acqua Park'), A('12:00', 'Almoço coletivo com os tios', 'Varanda do restaurante'), A('14:00', 'Criart', AK), A('15:00', 'Quente ou frio', AK), A('15:30', 'Hidratação kids', TP), A('16:00', 'Caixa musical', AK), A('17:00', 'Hora do banho'), A('19:00', 'Jantar dos piratas', 'Restaurante'), A('19:50', 'Caça ao tesouro', AK)],
+      'Sexta-feira': [A('10:00', 'Circuito dos obstáculos', 'Praia'), A('10:30', 'Momento hidratação kids', 'Teatro'), A('10:50', 'Atividades molhadas', 'Acqua Park'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Ateliê', AK), A('15:00', 'Circuito animado', AK), A('15:30', 'Hidratação kids', 'Teatro'), A('16:00', 'Passeio ecológico', PG), A('17:00', 'Hora do banho'), A('20:00', 'Show no teatro', 'Teatro')],
+      'Sábado': [A('10:00', 'Corrida dos balões', 'Praia'), A('10:30', 'Hidratação kids', 'Teatro'), A('10:50', 'Atividades molhadas', 'Acqua Park'), A('12:00', 'Almoço com os tios', 'Restaurante'), A('14:00', 'Brincadeiras cantadas', AK), A('15:00', 'Coelho sai da toca', AK), A('15:30', 'Hidratação kids', TP), A('16:00', 'Hora da caça', 'Dependências do resort'), A('17:00', 'Hora do banho'), A('19:00', 'Jantar do neon', 'Varanda do restaurante'), A('19:50', 'Cores em ação', AK)],
+      'Domingo': [A('10:15', 'Torta na cara', 'Piscina'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Atividades molhadas', 'Acqua Park'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Hora da diversão', AK), A('15:00', 'O chão é lava', AK), A('15:30', 'Momento hidratação', 'Teatro'), A('16:00', 'Bolinhas ao alvo', PG), A('17:00', 'Hora do banho'), A('19:30', 'Cine Pratagy', 'Teatro')],
     },
   },
 };
@@ -134,11 +145,18 @@ export function carregar() {
   return copia(PROGRAMACAO_PUBLICADA);
 }
 
-/** Preenche campos que não existiam quando o arquivo foi salvo. */
+/** Preenche campos que não existiam quando a programação foi salva. */
 function completar(p) {
   const base = copia(PROGRAMACAO_PUBLICADA);
   for (const k of Object.keys(base)) if (p[k] === undefined) p[k] = base[k];
   return p;
+}
+
+/** Programação vinda de fora (planilha): valida, marca a versão atual e completa campos novos. */
+export function prepararProgramacao(p) {
+  if (!p || typeof p !== 'object' || !p.teatral || !p.musica) throw new Error('Programação inválida na planilha.');
+  p.versao = VERSAO;
+  return completar(p);
 }
 
 /** Salva o rascunho. Imagens enviadas (pôster, selo) podem estourar a cota: avisa sem quebrar. */
@@ -158,19 +176,4 @@ export function temRascunho() {
 export function descartarRascunho() {
   localStorage.removeItem(CHAVE);
   return copia(PROGRAMACAO_PUBLICADA);
-}
-
-/** Lê um arquivo de programação e devolve o objeto, ou lança erro com motivo legível. */
-export async function lerArquivo(file) {
-  let p;
-  try {
-    p = JSON.parse(await file.text());
-  } catch {
-    throw new Error('Este arquivo não é um arquivo de programação válido. Use o arquivo .json baixado pelo botão "Salvar programação".');
-  }
-  if (!p || typeof p !== 'object' || !p.teatral || !p.musica) {
-    throw new Error('Este arquivo não é um arquivo de programação do Sistema de Artes.');
-  }
-  p.versao = VERSAO;
-  return completar(p);
 }

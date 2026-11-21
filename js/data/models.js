@@ -256,7 +256,7 @@ export const SETORES = {
     icone: 'lazer',
     fluxo: 'catalogo',
     categoriaCatalogo: 'lazer',
-    tituloCatalogo: 'Programação de lazer — novembro de 2026',
+    tituloCatalogo: 'Programação de lazer', // o catálogo completa com o mês escolhido
     // Cartão no topo do catálogo: abre o editor da programação (js/lazer/).
     acaoEditor: {
       titulo: 'Editar a programação do mês',

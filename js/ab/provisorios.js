@@ -2,23 +2,19 @@
 // planilha do Google e visíveis na busca de todos os computadores até o
 // Marketing incluí-los na biblioteca oficial (.docx).
 //
-// A planilha recebe os dados por um Apps Script publicado como "App da Web"
-// (tools/apps-script/provisorios.gs). Sem a URL dele, ou sem internet, o prato
-// fica guardado neste navegador e o envio é tentado de novo a cada visita — a
-// placa nunca deixa de sair por causa da planilha.
+// A planilha recebe os dados pela ponte comum (js/nuvem/planilha.js, aba
+// "Provisórios"). Sem a planilha, ou sem internet, o prato fica guardado neste
+// navegador e o envio é tentado de novo a cada visita — a placa nunca deixa de
+// sair por causa da planilha.
 //
 // Quando um provisório entra na biblioteca oficial, ele some daqui sozinho:
 // docxLibrary.js descarta o provisório cujo nome já existe no .docx.
 
 import { normalizeSearch } from '../utils.js';
-
-// URL do App da Web do Apps Script (termina em /exec). Vazia = só local.
-export const PROVISORIOS_URL =
-  'https://script.google.com/macros/s/AKfycbw0zftOPZbyXp9Q1w-OYGt0UC2jxFISVqJYsmN5OKdOwLIOWHpURr-tGAOwTC4IxNjw/exec';
+import { planilhaConfigurada, consultar, enviar as enviarPlanilha, lerLocal as lerJson, gravarLocal, novoId } from '../nuvem/planilha.js';
 
 const CHAVE_PENDENTES = 'pratagy-ab-provisorios-pendentes';
 const CHAVE_CACHE = 'pratagy-ab-provisorios-cache';
-const TEMPO_LIMITE_MS = 10000;
 
 let remotos = [];
 let pendentes = lerLocal(CHAVE_PENDENTES);
@@ -28,21 +24,8 @@ const RELER_APOS_MS = 60 * 1000;
 const ouvintes = new Set();
 
 function lerLocal(chave) {
-  try {
-    const bruto = localStorage.getItem(chave);
-    const lista = bruto ? JSON.parse(bruto) : [];
-    return Array.isArray(lista) ? lista : [];
-  } catch {
-    return [];
-  }
-}
-
-function gravarLocal(chave, lista) {
-  try {
-    localStorage.setItem(chave, JSON.stringify(lista));
-  } catch {
-    // Navegador sem armazenamento (aba anônima, bloqueio): segue só em memória.
-  }
+  const lista = lerJson(chave, []);
+  return Array.isArray(lista) ? lista : [];
 }
 
 function avisar() {
@@ -89,28 +72,7 @@ export function getProvisorios() {
   return saida;
 }
 
-export const planilhaConfigurada = () => Boolean(PROVISORIOS_URL);
-
-async function comTempoLimite(url, opcoes = {}) {
-  const controle = new AbortController();
-  const timer = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
-  try {
-    return await fetch(url, { ...opcoes, signal: controle.signal, redirect: 'follow' });
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function enviar(prato) {
-  // text/plain evita a consulta prévia de CORS, que o Apps Script não responde.
-  const resposta = await comTempoLimite(PROVISORIOS_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(prato),
-  });
-  const dados = await resposta.json();
-  if (!dados.ok) throw new Error(dados.erro || 'A planilha recusou o cadastro.');
-}
+const enviar = (prato) => enviarPlanilha('provisorios.cadastrar', prato);
 
 /** Tenta mandar os que ficaram guardados aqui. Não lança erro. */
 async function enviarPendentes() {
@@ -142,9 +104,8 @@ export function carregarProvisorios({ forcar = false } = {}) {
       return getProvisorios();
     }
     try {
-      const resposta = await comTempoLimite(`${PROVISORIOS_URL}?acao=listar&t=${Date.now()}`);
-      const dados = await resposta.json();
-      if (!dados.ok || !Array.isArray(dados.pratos)) throw new Error('Resposta inesperada da planilha.');
+      const dados = await consultar('provisorios.listar', {}, { tempo: 10000 });
+      if (!Array.isArray(dados.pratos)) throw new Error('Resposta inesperada da planilha.');
       remotos = dados.pratos;
       carregadoEm = Date.now();
       gravarLocal(CHAVE_CACHE, remotos);
@@ -176,7 +137,7 @@ export function atualizarProvisoriosSeAntigos() {
  * @returns {Promise<{entrada: object, enviado: boolean}>}
  */
 export async function cadastrarProvisorio({ pt, es, categoria, revisao, tela }) {
-  const id = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const id = novoId();
   const prato = { id, pt, es, categoria, revisao, tela, data: new Date().toISOString() };
   pendentes = [...pendentes, prato];
   gravarLocal(CHAVE_PENDENTES, pendentes);

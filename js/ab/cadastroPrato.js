@@ -16,8 +16,10 @@ import { escapeHtml, normalizeSearch } from '../utils.js';
 import { getLoadedLibrary, getBibliotecaOficial, searchLibrary } from '../data/docxLibrary.js';
 import { criarTradutor } from './tradutor.js';
 import { criarCorretor, palavrasDe } from '../revisao/corretor.js';
+import { distanciaCulinaria, prefixoComum, tolerancia } from '../revisao/culinaria.js';
 import { montarPainelRevisao } from '../revisao/caixaRevisao.js';
-import { cadastrarProvisorio, planilhaConfigurada } from './provisorios.js';
+import { cadastrarProvisorio } from './provisorios.js';
+import { planilhaConfigurada } from '../nuvem/planilha.js';
 
 const MAX_PT = 60;
 const MAX_ES = 80;
@@ -47,33 +49,61 @@ function arrumarNome(bruto) {
   return s.charAt(0).toLocaleUpperCase('pt-BR') + s.slice(1);
 }
 
-/** Distância de edição simples, para achar nomes quase iguais. */
-function distancia(a, b) {
-  const linha = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    let anterior = linha[0];
-    linha[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      const guardado = linha[j];
-      linha[j] = Math.min(linha[j] + 1, linha[j - 1] + 1, anterior + (a[i - 1] === b[j - 1] ? 0 : 1));
-      anterior = guardado;
-    }
-  }
-  return linha[b.length];
-}
+const LIGACOES = new Set(['de', 'do', 'da', 'dos', 'das', 'com', 'e', 'ao', 'aos', 'a', 'na', 'no', 'em', 'o', 'os', 'as']);
+const palavrasChave = (s) => normalizeSearch(s).split(' ').filter((w) => w && !LIGACOES.has(w));
 
-/** Pratos já cadastrados com nome igual ou quase igual (até 3). */
+/**
+ * Pratos da biblioteca com nome igual ou parecido (até 3), palavra por palavra:
+ * cada palavra digitada precisa achar uma parecida no nome do prato, pela régua
+ * de cozinha (culinaria.js). "Carpacho" acha "Carpaccio de carne" (a palavra
+ * "carpaccio" está a um passo), e não "Gazpacho" (primeira letra diferente).
+ * Comparar o nome inteiro deixava de fora todo prato com palavras a mais.
+ */
 function parecidos(nome) {
   const biblioteca = getLoadedLibrary() || [];
   const alvo = normalizeSearch(nome);
-  const teto = Math.max(2, Math.round(alvo.length * 0.15));
-  return biblioteca
-    .filter((e) => !CATEGORIA_FORA.test(e.categoria))
-    .map((e) => ({ e, d: distancia(alvo, normalizeSearch(e.pt)) }))
-    .filter(({ d }) => d <= teto)
-    .sort((a, b) => a.d - b.d)
+  const digitadas = palavrasChave(nome);
+  if (!digitadas.length) return [];
+  const achados = [];
+  for (const e of biblioteca) {
+    if (CATEGORIA_FORA.test(e.categoria)) continue;
+    if (normalizeSearch(e.pt) === alvo) {
+      achados.push({ e, nota: -1, prefixo: 99, igual: true });
+      continue;
+    }
+    const doPrato = palavrasChave(e.pt);
+    let nota = 0;
+    let prefixo = 0;
+    let serve = true;
+    for (const w of digitadas) {
+      const teto = tolerancia(w);
+      let melhor = teto + 1;
+      let pre = 0;
+      for (const x of doPrato) {
+        // palavra digitada pela metade ("carpac") vale como começo da do prato
+        const d = w.length >= 4 && x.startsWith(w) ? 0.2 : distanciaCulinaria(w, x, teto);
+        const px = prefixoComum(w, x);
+        if (d < melhor || (d === melhor && px > pre)) {
+          melhor = d;
+          pre = px;
+        }
+      }
+      if (melhor > teto) {
+        serve = false;
+        break;
+      }
+      nota += melhor;
+      prefixo += pre;
+    }
+    if (!serve) continue;
+    // palavras do prato que a pessoa não digitou pesam pouco ("… de carne")
+    nota += 0.15 * Math.max(0, doPrato.length - digitadas.length);
+    achados.push({ e, nota, prefixo, igual: false });
+  }
+  return achados
+    .sort((a, b) => a.nota - b.nota || b.prefixo - a.prefixo)
     .slice(0, 3)
-    .map(({ e, d }) => ({ ...e, igual: d === 0 }));
+    .map(({ e, igual }) => ({ ...e, igual }));
 }
 
 /** Categoria do prato da biblioteca mais parecido pelo começo do nome. */

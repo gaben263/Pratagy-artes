@@ -4,6 +4,8 @@ import { mountPreviewPanel, updatePreview } from './ui/previewPanel.js';
 import { ensureFontsReady } from './canvas/engine.js';
 import { loadLibrary } from './data/docxLibrary.js';
 import { carregarProvisorios } from './ab/provisorios.js';
+import { enviarDownloadsPendentes } from './nuvem/downloads.js';
+import { enviarCorrecoesPendentes } from './nuvem/correcoes.js';
 import { icon } from './ui/icons.js';
 import { confirmModal } from './ui/common.js';
 import { renderSetorStep } from './ui/steps/setorStep.js';
@@ -24,6 +26,15 @@ ensureFontsReady();
 loadLibrary().catch((err) => console.warn('Biblioteca A&B indisponível no momento:', err));
 // Pratos provisórios da planilha: entram na busca assim que chegarem.
 carregarProvisorios();
+
+// Registros que ficaram na fila (sem internet, ou planilha ainda não atualizada):
+// enviados ao abrir o sistema e quando a conexão volta.
+const enviarFilas = () => {
+  enviarDownloadsPendentes();
+  enviarCorrecoesPendentes();
+};
+enviarFilas();
+window.addEventListener('online', enviarFilas);
 
 const STEP_RENDERERS = {
   setor: renderSetorStep,

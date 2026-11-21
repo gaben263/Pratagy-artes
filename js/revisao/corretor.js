@@ -14,6 +14,8 @@
 // Se o LanguageTool estiver fora do ar, a camada da casa continua valendo e o
 // resultado volta com `indisponivel: true` — quem chama avisa, mas não trava.
 
+import { VOCABULARIO_CULINARIO, maisProximas, distanciaCulinaria } from './culinaria.js';
+
 const LANGUAGETOOL_URL = 'https://api.languagetool.org/v2/check';
 const TEMPO_LIMITE_MS = 6000;
 
@@ -72,7 +74,8 @@ function naMesmaCaixa(original, sugestao) {
  * @param {Iterable<string>} vocabulario - palavras certas (com acento).
  */
 export function criarCorretor(vocabulario) {
-  const certas = new Set([...TERMOS_DA_CASA, ...vocabulario].map(minuscula));
+  // Vocabulário de cozinha sempre junto: o corretor existe para nomes de pratos.
+  const certas = new Set([...TERMOS_DA_CASA, ...VOCABULARIO_CULINARIO, ...vocabulario].map(minuscula));
   const porSemAcento = new Map();
   for (const p of certas) {
     const k = semAcento(p);
@@ -85,26 +88,22 @@ export function criarCorretor(vocabulario) {
     const p = minuscula(palavra);
     // Mesmo sem acento: "feijao" → "feijão". É o erro mais comum e o mais seguro.
     const acentuada = porSemAcento.get(semAcento(p));
-    if (acentuada && acentuada !== p) return { palavra: acentuada, segura: true };
-    // Palavra curta tolera 1 erro; a partir de 6 letras, 2.
-    const teto = p.length >= 6 ? 2 : 1;
-    let melhor = null;
-    let melhorDist = teto + 1;
-    let empate = false;
-    for (const c of lista) {
-      if (Math.abs(c.length - p.length) > teto) continue;
-      const d = distancia(semAcento(p), semAcento(c), teto);
-      if (d < melhorDist) {
-        melhor = c;
-        melhorDist = d;
-        empate = false;
-      } else if (d === melhorDist && c !== melhor) {
-        empate = true;
-      }
+    if (acentuada && acentuada !== p) return { palavra: acentuada, segura: true, forte: true };
+    // A mais próxima pela régua de cozinha (culinaria.js): letras que soam igual
+    // e letra dobrada custam pouco, errar a primeira letra custa mais, e no
+    // empate vence quem começa igual ("carpacho" → carpaccio, não gazpacho).
+    const [melhor, segunda] = maisProximas(p, lista, { limite: 2 });
+    if (!melhor) return null;
+    // Dois candidatos igualmente perto e começando igual: melhor não chutar.
+    // Grafias da mesma palavra ("risoto"/"risotto") não contam como empate.
+    const variantes = (x, y) => distanciaCulinaria(semAcento(x), semAcento(y), 1) <= 0.6;
+    if (segunda && segunda.d - melhor.d < 0.2 && segunda.prefixo === melhor.prefixo && !variantes(melhor.palavra, segunda.palavra)) {
+      return null;
     }
-    // Dois candidatos igualmente perto: melhor não chutar.
-    if (!melhor || (empate && melhorDist > 1)) return null;
-    return { palavra: melhor, segura: melhorDist === 1 && p.length >= 5 };
+    // forte: só som ou letra dobrada de diferença numa palavra de cozinha
+    // ("rizoto" → risoto, "capuchino" → cappuccino). Vale mesmo quando o
+    // LanguageTool aceita a palavra: "capuchino" é português, mas não no cardápio.
+    return { palavra: melhor.palavra, segura: melhor.d <= 1 && p.length >= 5, forte: melhor.d <= 0.7 && p.length >= 5 };
   }
 
   /**
@@ -146,6 +145,7 @@ export function criarCorretor(vocabulario) {
           original: palavra,
           sugestao: naMesmaCaixa(palavra, sugestao.palavra),
           segura: sugestao.segura,
+          forte: sugestao.forte,
           fonte: 'casa',
           motivo: 'Grafia diferente da usada nas artes do resort.',
         });
@@ -176,7 +176,10 @@ export function criarCorretor(vocabulario) {
           if (soOrtografia && !ortografia) continue;
           // A casa já sabe que está certa.
           if (ortografia && conhecida(original)) continue;
-          const sugestao = m.replacements?.[0]?.value ?? null;
+          // Das sugestões dele, fica a primeira que é palavra de cozinha, se houver
+          // ("Carpacho": Capacho, Carpaccio… → Carpaccio).
+          const opcoes = (m.replacements || []).map((r) => r.value).filter(Boolean);
+          const sugestao = opcoes.find((o) => o.split(/\s+/).every((w) => conhecida(w))) ?? opcoes[0] ?? null;
           daLanguageTool.push({
             ortografia,
             inicio,
@@ -198,7 +201,7 @@ export function criarCorretor(vocabulario) {
     const achados = [];
     for (const c of daCasa) {
       const confirmada = consultouLT
-        ? daLanguageTool.some((l) => l.ortografia && sobrepoe(l, c))
+        ? c.forte || daLanguageTool.some((l) => l.ortografia && sobrepoe(l, c))
         : c.segura;
       if (confirmada) achados.push(c);
     }

@@ -1,62 +1,99 @@
-# Planilha de pratos provisórios: como publicar
+# Planilha do Sistema de Artes: como publicar
 
-A planilha recebe os pratos que a equipe do A&B cadastra de última hora no
-Sistema de Artes. Um código pequeno (`provisorios.gs`) fica dentro dela e faz a
-ponte com o sistema. Isso é feito uma vez só, em uns 5 minutos, e não tem custo.
+Uma planilha só guarda tudo o que o sistema precisa compartilhar entre os
+computadores, uma aba por uso:
 
-## 1. Colar o código na planilha
+| Aba | Para quê |
+|---|---|
+| **Provisórios** | Pratos de última hora cadastrados pela equipe do A&B |
+| **Lazer** | Programação de lazer editada no sistema (uma linha por mês) |
+| **Lazer – versões substituídas** | Versão que foi trocada quando duas pessoas editaram ao mesmo tempo |
+| **Correções A&B** | Sugestões de correção de nome ou tradução de pratos |
+| **Downloads** | Qual arte foi baixada, de qual setor, quando e em qual formato |
 
-1. Abra a planilha no Google Planilhas, com a conta que vai ser dona dela.
-2. Menu **Extensões → Apps Script**. Abre uma aba nova com um editor de código.
-3. Apague o que estiver escrito no arquivo `Código.gs` e cole todo o conteúdo de
-   `tools/apps-script/provisorios.gs`.
-4. Clique no ícone de disquete (**Salvar**). Se pedir um nome para o projeto,
-   use "Pratos provisórios A&B".
+As abas novas são criadas sozinhas no primeiro uso. **Ninguém edita a
+planilha à mão**: quem escreve é o código abaixo, com a conta de quem o
+publicou.
 
-## 2. Publicar como App da Web
+O código fica em vários arquivos, um por uso, todos dentro do mesmo projeto
+do Apps Script:
 
-1. No canto superior direito, **Implantar → Nova implantação**.
-2. Na engrenagem ao lado de "Selecione o tipo", escolha **App da Web**.
-3. Preencha:
-   - **Descrição:** Sistema de Artes
-   - **Executar como:** Eu (a sua conta)
-   - **Quem pode acessar:** Qualquer pessoa
+- `roteador.gs`: recebe os pedidos e entrega a cada uso (obrigatório)
+- `provisorios.gs`, `lazer.gs`, `correcoes.gs`, `downloads.gs`
+
+---
+
+## Atualizar a planilha que já existe (a dos provisórios do A&B)
+
+O endereço do sistema **não muda**. Os provisórios continuam funcionando
+durante e depois da troca.
+
+### 1. Trocar o código
+
+1. Abra a planilha dos provisórios. Se quiser, renomeie para
+   **Sistema de Artes – dados**: o nome não importa para o sistema.
+2. Menu **Extensões → Apps Script**.
+3. No arquivo **Código.gs**, que hoje tem o código antigo, **apague tudo** e
+   cole o conteúdo de `roteador.gs`. Se quiser, renomeie o arquivo para
+   `roteador` (três pontinhos ao lado do nome → Renomear).
+   > Não deixe o código antigo em nenhum arquivo: dois `doGet` no mesmo
+   > projeto fazem o Google usar o errado.
+4. Para cada um dos outros quatro arquivos: clique no **+** ao lado de
+   "Arquivos" → **Script**, dê o nome (`provisorios`, `lazer`, `correcoes`,
+   `downloads`) e cole o conteúdo do arquivo correspondente.
+5. Clique no disquete (**Salvar projeto**).
+
+### 2. Publicar a versão nova (mesmo endereço)
+
+1. **Implantar → Gerenciar implantações**.
+2. Selecione a implantação que já existe ("Sistema de Artes") e clique no
+   **lápis (Editar)**.
+3. Em **Versão**, escolha **Nova versão**. Descrição: "Lazer, correções e
+   downloads".
 4. Clique em **Implantar**.
-5. O Google pede autorização: **Autorizar acesso** e escolha a sua conta. Vai
-   aparecer o aviso "O Google não verificou este app". É normal, porque o app é
-   seu: clique em **Avançado → Acessar Pratos provisórios A&B (não seguro)** e
-   depois em **Permitir**.
-6. Copie a **URL do app da Web** (termina em `/exec`) e mande para o Claude
-   ligar no sistema.
 
-## 3. Fechar a planilha
+> **Não use "Nova implantação"**: ela cria outro endereço, e o sistema
+> continuaria falando com o código antigo.
 
-Com o código publicado, a planilha **não precisa** mais do link "qualquer pessoa
-pode editar": o código grava com a sua conta. Em **Compartilhar → Acesso
-geral**, troque para **Restrito**. Assim ninguém apaga ou altera os pratos sem
-querer.
+O código usa as mesmas permissões de antes (só a planilha), então o Google
+não deve pedir autorização de novo. Se pedir, autorize com a mesma conta.
 
-A primeira vez que um prato for cadastrado, o código cria sozinho a aba
-**Provisórios** com o cabeçalho.
+### 3. Conferir
 
-## Rotina de revisão
+Abra no navegador o endereço do app da Web com `?acao=lazer.ler&chave=2026-12`
+no final:
 
-1. Abra a planilha e **copie** as linhas novas.
-2. Cole para o Claude incluir os pratos na biblioteca oficial.
-3. **Só depois que a atualização for publicada**, apague as linhas da planilha.
+```
+https://script.google.com/macros/s/…/exec?acao=lazer.ler&chave=2026-12
+```
 
-Se as linhas forem apagadas antes, os pratos somem da busca de todos os
-computadores até a biblioteca oficial ir ao ar.
+Deve aparecer `{"ok":true,"encontrada":false,"revisao":0}`. Se aparecer uma
+lista de pratos (`"pratos":[…]`), a versão nova ainda não está publicada:
+repita o passo 2.
 
-## Se um dia o código mudar
+Enquanto a versão nova não estiver no ar, o sistema funciona normalmente:
+a programação de lazer fica salva só em cada computador (a tela avisa) e os
+registros de download e as correções esperam numa fila, que é enviada sozinha
+assim que a planilha for atualizada.
 
-Cole o código novo, salve e vá em **Implantar → Gerenciar implantações →
-lápis (editar) → Versão: Nova versão → Implantar**. A URL continua a mesma.
+---
 
-## Segurança
+## Criar do zero (se um dia for preciso outra planilha)
 
-A URL `/exec` fica no código do site, que é público. Quem a tiver consegue
-acrescentar linhas na planilha, mas não consegue ler nada além dos nomes dos
-pratos, apagar ou editar. O código limita o tamanho de cada campo, impede
-fórmulas e ignora pratos repetidos. Se aparecer algo estranho na planilha, é só
-apagar a linha.
+1. Crie uma planilha nova no Google Planilhas, com a conta que vai ser dona.
+2. **Extensões → Apps Script**: cole os cinco arquivos como no passo 1 acima.
+3. **Implantar → Nova implantação** → engrenagem → **App da Web**:
+   - **Executar como:** Eu
+   - **Quem pode acessar:** Qualquer pessoa
+4. Autorize. Vai aparecer "O Google não verificou este app": é normal, o app
+   é seu. Clique em **Avançado → Acessar (não seguro) → Permitir**.
+5. Copie a **URL do app da Web** (termina em `/exec`) e troque em
+   `js/nuvem/planilha.js` (`PLANILHA_URL`).
+
+## Deixar a planilha fechada
+
+Com o código publicado, a planilha **não precisa** do link "qualquer pessoa
+pode editar". Em **Compartilhar → Acesso geral**, deixe **Restrito**. Para o
+gerente acompanhar os downloads, compartilhe com ele como **Leitor**: ele pode
+filtrar a aba Downloads por setor, peça ou data, sem risco de apagar nada.
+A coluna "Quem" fica em branco até o sistema ter login.

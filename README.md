@@ -139,8 +139,9 @@ atrações e baixa as peças atualizadas (JPG para tela, PDF + JPG para A4). Cad
 vez e vale para todos os formatos; a Programação Completa junta os Shows Teatrais com as outras
 atividades do mês (em ordem de dia e horário, sem repetir atração).
 
-- `js/lazer/dados.js`: a programação publicada, em campos. As edições ficam salvas só no navegador
-  (localStorage); "Salvar programação" baixa um `.json` que outra pessoa abre em "Abrir programação".
+- `js/lazer/dados.js`: a programação publicada, em campos. As edições ficam salvas no navegador
+  (localStorage) e na planilha (aba Lazer, via `js/lazer/nuvem.js`), que as leva aos outros
+  computadores. "Salvar programação" envia na hora; "Voltar à programação publicada" descarta.
 - `js/lazer/pecas.js`: os modelos de cada atração, desenhados em Canvas sobre os fundos oficiais.
   Texto longo encolhe para caber; abaixo de 70% do corpo o download é bloqueado e o aviso diz qual
   campo encurtar.

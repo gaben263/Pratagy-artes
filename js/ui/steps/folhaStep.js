@@ -21,6 +21,7 @@ import { atualizarProvisoriosSeAntigos } from '../../ab/provisorios.js';
 import { icon } from '../icons.js';
 import { showToast, confirmModal } from '../common.js';
 import { comemorar } from '../confetti.js';
+import { baixarRegistrando } from '../../nuvem/downloads.js';
 import { debounce, escapeHtml } from '../../utils.js';
 
 const MAX_POR_ARTE = 50;
@@ -296,7 +297,21 @@ async function gerarPDF(container) {
       imagens.set(chavePeca(peca), canvas.toDataURL('image/png', 1.0));
     }
     const folhas = montarFolhas(placas);
-    exportFolhasPDF(folhas, imagens, `pratagy-folha-a4-${placas.length}-placas`);
+    await baixarRegistrando(
+      {
+        setorId: setor.id,
+        setor: setor.nome,
+        peca: 'Folha A4 de identificações de prato',
+        formato: `${plural(folhas.length, 'folha', 'folhas')} A4`,
+        tipo: 'PDF (folha A4)',
+        quantidade: placas.length,
+        // "Arroz branco (2× 10x15 cm); Feijão (1× 8x5 cm)"
+        conteudo: pecas
+          .map((p) => `${p.pt} (${p.quantidade}× ${setor.formatos.find((f) => f.id === p.formatoId)?.nome || ''})`)
+          .join('; '),
+      },
+      async () => exportFolhasPDF(folhas, imagens, `pratagy-folha-a4-${placas.length}-placas`)
+    );
     setState({ exported: true });
     showToast(`PDF gerado com ${plural(placas.length, 'placa', 'placas')} em ${plural(folhas.length, 'folha', 'folhas')}.`, {
       type: 'success',

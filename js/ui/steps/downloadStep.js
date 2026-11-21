@@ -10,8 +10,29 @@ import { exportLotePDF, calcularGrade, unidadeDe } from '../../canvas/lote.js';
 import { abrirLoteModal } from '../loteModal.js';
 import { adicionarEAbrirFolha } from './folhaBottonStep.js';
 import { nivelMeta } from '../../blackfriday/templates.js';
+import { baixarRegistrando } from '../../nuvem/downloads.js';
 
-async function handleExport(kind, formato, nomeArquivo, btn) {
+/**
+ * O que vai para o registro de downloads. O texto da peça só entra nos setores
+ * permitidos (ver js/nuvem/downloads.js): nunca nomes de colaboradores ou hóspedes.
+ */
+function infoDownload(state, setor, formato, nomePeca, tipo, quantidade = 1) {
+  const ab = state.setorId === 'ab';
+  const texto = ab
+    ? [state.texto, state.textoEs].filter(Boolean).join(' / ')
+    : state.texto.replace(/\s+/g, ' ').trim();
+  return {
+    setorId: state.setorId,
+    setor: setor.nome,
+    peca: ab ? 'Identificação de prato' : nomePeca,
+    formato: ab || formato.digital || !formato.mmLargura ? formato.nome : `${mm(formato.mmLargura)}×${mm(formato.mmAltura)} mm`,
+    tipo,
+    quantidade,
+    conteudo: texto,
+  };
+}
+
+async function handleExport(kind, formato, nomeArquivo, btn, info) {
   const original = btn.innerHTML;
   btn.disabled = true;
   btn.innerHTML = `<span class="spinner inline-flex text-brand-blue">${icon('spinner', {
@@ -29,8 +50,10 @@ async function handleExport(kind, formato, nomeArquivo, btn) {
     const canvas = document.querySelector('#preview-canvas-wrap [data-canvas-main]');
     if (!canvas) throw new Error('Canvas da prévia não encontrado.');
 
-    if (kind === 'png') await exportPNG(canvas, nomeArquivo);
-    else await exportPDF(canvas, formato, nomeArquivo);
+    await baixarRegistrando(info(kind.toUpperCase()), async () => {
+      if (kind === 'png') await exportPNG(canvas, nomeArquivo);
+      else await exportPDF(canvas, formato, nomeArquivo);
+    });
     setState({ exported: true });
     showToast(`Arquivo ${kind.toUpperCase()} exportado com sucesso.`, { type: 'success' });
     comemorar();
@@ -48,14 +71,16 @@ async function handleExport(kind, formato, nomeArquivo, btn) {
  * do export individual — fontes prontas e prévia repintada — e o mesmo canvas:
  * a placa da folha é pixel a pixel a placa do PNG.
  */
-async function handleLote(formato, quantidade) {
+async function handleLote(formato, quantidade, info) {
   try {
     await ensureFontsReady();
     await updatePreview();
     const canvas = document.querySelector('#preview-canvas-wrap [data-canvas-main]');
     if (!canvas) throw new Error('Canvas da prévia não encontrado.');
 
-    await exportLotePDF(canvas, formato, quantidade, `pratagy-lote-${formato.id}-${quantidade}un`);
+    await baixarRegistrando(info('PDF (folha A4)', quantidade), () =>
+      exportLotePDF(canvas, formato, quantidade, `pratagy-lote-${formato.id}-${quantidade}un`)
+    );
     setState({ exported: true });
     const u = unidadeDe(formato);
     showToast(`Folha A4 com ${quantidade} ${quantidade === 1 ? u.um : u.varios} exportada.`, { type: 'success' });
@@ -136,6 +161,7 @@ export function renderDownloadStep(container) {
   const prefixoNivel = formato.comNivel ? nivelMeta(state.bf.nivel).prefixo : '';
   const nomePeca = prefixoNivel ? `${prefixoNivel} ${formato.nome}` : formato.nome;
   const nomeArquivo = `arte-${setor.sigla}-${nomePeca}-${identificador}`;
+  const info = (tipo, quantidade) => infoDownload(getState(), setor, formato, nomePeca, tipo, quantidade);
 
   container.innerHTML = `
     <div>
@@ -239,7 +265,7 @@ export function renderDownloadStep(container) {
     btn.addEventListener('click', () => {
       if (btn.disabled) return;
       if (btn.dataset.export === 'lote') {
-        abrirLoteModal(formato, (quantidade) => handleLote(formato, quantidade));
+        abrirLoteModal(formato, (quantidade) => handleLote(formato, quantidade, info));
         return;
       }
       if (btn.dataset.export === 'folha-bottons') {
@@ -250,7 +276,7 @@ export function renderDownloadStep(container) {
         entrarNaFolha({ pt: state.texto, es: state.textoEs, formatoId: formato.id, quantidade: 1 });
         return;
       }
-      handleExport(btn.dataset.export, formato, nomeArquivo, btn);
+      handleExport(btn.dataset.export, formato, nomeArquivo, btn, info);
     });
   });
 }

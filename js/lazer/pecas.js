@@ -20,7 +20,31 @@ const SAMBA = '#3F2E35';
 const NORDESTE = '#712E10';
 const ROSA = '#D60B52';
 const FAIXA_MUSICA = '#01509F';
-const INFANTIL = '#004EA3';
+const INFANTIL = '#004F9F';
+
+// --------------------------------------------------------------------- selos
+// Selos "<Mês> no Pratagy". O select do editor troca o selo de todas as peças que
+// o levam (Programação Completa e Infantil) de uma vez. `ondas` é o canto de cima
+// à esquerda das passagens no tratamento da Programação Completa, em fração da
+// largura e da altura do selo: fica sobre as ondas, que mudam de lugar entre meses.
+// Para um mês novo: PNG recortado rente ao desenho em assets/lazer/icones/ + uma linha aqui.
+// `mes` é o texto que o editor põe no campo Mês ao escolher o selo (e vice-versa).
+export const SELOS = [
+  { id: 'novembro', mes: 'Novembro', nome: 'Novembro no Pratagy', src: 'assets/lazer/icones/selo-novembro.png', ondas: [61 / 652, 182 / 307] },
+  { id: 'dezembro', mes: 'Dezembro', nome: 'Dezembro no Pratagy', src: 'assets/lazer/icones/selo-dezembro.png', ondas: [0.0551, 0.6182] },
+];
+export const SELO_PADRAO = 'novembro';
+
+/** Selo cadastrado para o mês digitado ("dezembro", "DEZEMBRO " ...), ou null. */
+export function seloDoMes(mes) {
+  const n = semAcento(mes);
+  return SELOS.find((s) => semAcento(s.mes) === n) || null;
+}
+
+/** Selo do mês escolhido. */
+export function seloDe(d) {
+  return SELOS.find((s) => s.id === (d.seloMes || SELO_PADRAO)) || SELOS[0];
+}
 
 // --------------------------------------------------------------------- comum
 /** Selo do mês + passagens sobre as ondas (tratamento do Banner MyGuest de novembro). */
@@ -30,7 +54,31 @@ function selo(ctx, R, cx, top, w) {
   ctx.drawImage(s, cx - w / 2, top, w, h);
   const p = R.ic.passagens;
   const iw = (w * 124) / 652;
-  ctx.drawImage(p, cx - w / 2 + (w * 61) / 652, top + (h * 182) / 307, iw, (iw * p.naturalHeight) / p.naturalWidth);
+  const [fx, fy] = R.seloInfo.ondas;
+  ctx.drawImage(p, cx - w / 2 + w * fx, top + h * fy, iw, (iw * p.naturalHeight) / p.naturalWidth);
+}
+
+/**
+ * Selo no tratamento da Programação Infantil de dezembro: passagens atrás, à
+ * direita; logo Pratagy na frente, embaixo à esquerda; as duas com a sombra do
+ * PSD (preto 25%, 10 px para baixo, tamanho 8). Caixas [x0, y0, x1, y1] das
+ * camadas do PSD; o selo ocupa a largura da sua caixa, centrado na altura.
+ */
+function seloInfantil(ctx, R, { selo: [sx0, sy0, sx1, sy1], passagens, logo }) {
+  const comSombra = (img, [x0, y0, x1, y1]) => {
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+    ctx.shadowOffsetY = 10;
+    ctx.shadowBlur = 8;
+    ctx.drawImage(img, x0, y0, x1 - x0, y1 - y0);
+    ctx.restore();
+  };
+  comSombra(R.ic.infPassagens, passagens);
+  const s = R.selo;
+  const w = sx1 - sx0;
+  const h = (w * s.naturalHeight) / s.naturalWidth;
+  ctx.drawImage(s, sx0, (sy0 + sy1) / 2 - h / 2, w, h);
+  comSombra(R.ic.infLogo, logo);
 }
 
 /** Linha de ícones + textos centrada em cx; ícones centrados na altura das maiúsculas. */
@@ -76,7 +124,7 @@ function teatral(c) {
     const k = hs < 1 ? s * hs : s;
     linhas.forEach((l, i) => {
       const top = c.y0 + i * (h + gap);
-      caixa(ctx, c.x0, top, c.x1, top + h, 21 * s, l.destaque ? COR.coral : COR.blue);
+      caixa(ctx, c.x0, top, c.x1, top + h, 21 * s, COR.blue);
       const [d1, d2] = l.datas.trim() ? [M(l.dia), rotuloDatas(l.datas)] : [M(todaTodo(l.dia)), M(l.dia)];
       const xl = c.x0 + 138 * s;
       const L1 = 46 * k, L2 = 54 * k, L3 = 44 * k, lh = 57 * k;
@@ -169,32 +217,97 @@ function cardCompleta(ctx, x0, top, w, h, s, c, rel) {
   texto(ctx, cx, b1 + 2 * lh, c.hora, 'heavy', caber(ctx, rel, c.hora, 'heavy', L, w - 50 * s, 0, 'Horário'), COR.branco, { align: 'c' });
 }
 
+// Escala dos cards que se aceita sem apertar o resto; abaixo dela, primeiro cedem
+// os espaços e a manchete, e só depois os cards.
+const COMPLETA_CONFORTO = 0.85;
+const COMPLETA_MINIMO = 0.7;
+const mix = (a, b, t) => a + (b - a) * t;
+
+/**
+ * Diagramação da Programação Completa para `n` cards, com aperto `t` (0 = peça
+ * aprovada, 1 = no limite) e `cols` colunas. O que cede com `t`:
+ *  - a manchete encolhe até a altura do "CONFIRA NOSSA" impresso no fundo (nunca
+ *    menor: a hierarquia se mantém). Na TV ela já tem essa altura e não muda;
+ *  - a entrelinha da manchete fecha 10% (só maiúsculas, sem descendentes);
+ *  - o respiro manchete → grade cai para ~0,9 da altura de maiúscula da manchete;
+ *  - o espaço entre linhas de cards cai até 2x a distância título → card, para o
+ *    título continuar visivelmente preso ao seu card.
+ * Uma coluna a mais estreita os cards; os textos escalam junto com a largura.
+ */
+function layoutCompleta(ctx, c, n, t, cols) {
+  const [, b1o, b2o, ms] = c.manchete;
+  const [kb, kCap] = c.chamada;
+  const m = mix(ms, Math.min(ms, (ms * kCap) / cap(ctx, 'heavy', ms)), t);
+  const ent = (m / ms) * mix(1, 0.9, t);
+  const b1 = kb + (b1o - kb) * ent;
+  const b2 = b1 + (b2o - b1o) * ent;
+  // altura dos títulos acima do card (atração + complemento), na escala 1
+  const t0 = 24 * c.s + cap(ctx, 'heavy', 31 * c.s) + 16 * c.s + cap(ctx, 'heavy', 50 * c.s);
+  const respiro = mix(c.top - t0 - b2o, 0.9 * cap(ctx, 'heavy', m), t);
+  const rg0 = c.pitch - c.h - t0;
+  const rg = mix(rg0, Math.min(rg0, 48 * c.s), t);
+  const topo = b2 + respiro;
+  const linhas = Math.ceil(n / cols);
+  const natural = t0 + (linhas - 1) * (t0 + c.h + rg) + c.h;
+  const kv = Math.min(1, (c.limite - topo) / natural);
+  const total = cols > c.porLinha && c.larguraMax ? c.larguraMax : c.porLinha * c.w + (c.porLinha - 1) * c.gap;
+  const w = Math.min(c.w, (total - (cols - 1) * c.gap) / cols);
+  const k = Math.min(kv, w / c.w);
+  // Sobra de altura (quando a largura limitou): primeiro volta para o espaço entre
+  // linhas, até 3x a distância título → card (ou o espaço original, se maior); o
+  // resto centraliza a grade entre a manchete e o rodapé.
+  const sobra = Math.max(0, c.limite - topo - natural * k);
+  const rgMax = Math.max(rg0, 72 * c.s) * k;
+  const rgk = linhas > 1 ? Math.min(rg * k + sobra / (linhas - 1), Math.max(rg * k, rgMax)) : rg * k;
+  const desce = (sobra - (rgk - rg * k) * (linhas - 1)) / 2;
+  // linhas equilibradas (4-4-3-3-3, não 4-4-4-4-1): nenhum card fica sozinho no fim
+  const base = Math.floor(n / linhas), resto = n % linhas;
+  const porLinha = Array.from({ length: linhas }, (_, i) => base + (i < resto ? 1 : 0));
+  return { m, b1, b2, topo: topo + desce, k, cols, w, linhas, porLinha, t0, rgk, t };
+}
+
+/**
+ * 1. Nas colunas originais, o menor aperto que deixa os cards confortáveis.
+ * 2. Senão, os maiores cards possíveis; empatando (±0,02), o layout menos apertado,
+ *    e depois o de colunas originais. Uma coluna a mais com espaços folgados lê
+ *    melhor que a grade original toda espremida.
+ */
+function escolherLayoutCompleta(ctx, c, n) {
+  const todos = [];
+  for (const cols of [c.porLinha, c.porLinha + 1]) {
+    for (let i = 0; i <= 20; i++) {
+      const L = layoutCompleta(ctx, c, n, i / 20, cols);
+      if (cols === c.porLinha && L.k >= COMPLETA_CONFORTO) return L;
+      todos.push(L);
+    }
+  }
+  const kMax = Math.max(...todos.map((L) => L.k));
+  return todos
+    .filter((L) => L.k >= kMax - 0.02)
+    .sort((a, b) => a.t - b.t || a.cols - b.cols)[0];
+}
+
 function completa(c) {
   return (ctx, d, R, rel) => {
     selo(ctx, R, ...c.selo);
-    const [mx, b1, b2, ms, mw] = c.manchete;
-    texto(ctx, mx, b1, 'PROGRAMAÇÃO', 'heavy', ms, COR.deep, { align: 'c' });
-    const esp = `ESPECIAL DE ${M(d.mes)}`;
-    texto(ctx, mx, b2, esp, 'heavy', caber(ctx, rel, esp, 'heavy', ms, mw, 0, 'Mês'), COR.deep, { align: 'c' });
     const cards = cardsCompleta(d);
-    // Linhas de cards; com mais atrações que o previsto, a grade encolhe na altura
-    // (cards, textos e espaços) para caber até o limite de baixo da peça. A largura
-    // dos cards se mantém, o que dá folga aos textos.
-    const linhas = Math.ceil(cards.length / c.porLinha);
-    const natural = (linhas - 1) * c.pitch + c.h;
-    const k = Math.min(1, (c.limite - c.top) / natural);
-    if (k < 0.75) {
-      rel.erros.push(`A Programação Completa (${c.nome}) não comporta ${cards.length} atrações. Remova alguma atração dos Shows Teatrais ou das outras atividades.`);
+    const L = escolherLayoutCompleta(ctx, c, cards.length);
+    const [mx, , , , mw] = c.manchete;
+    texto(ctx, mx, L.b1, 'PROGRAMAÇÃO', 'heavy', L.m, COR.deep, { align: 'c' });
+    const esp = `ESPECIAL DE ${M(d.mes)}`;
+    texto(ctx, mx, L.b2, esp, 'heavy', caber(ctx, rel, esp, 'heavy', L.m, mw, 0, 'Mês'), COR.deep, { align: 'c' });
+    const { k } = L;
+    if (k < COMPLETA_MINIMO) {
+      rel.erros.push(`A Programação Completa (${c.nome}) não comporta ${cards.length} atrações. Remova alguma das outras atividades.`);
     } else if (k < 1) {
       rel.reducoes.push({ campo: 'Quantidade de atrações', texto: '', fator: k });
     }
     let i = 0;
-    for (let ln = 0; ln < linhas; ln++) {
-      const n = Math.min(c.porLinha, cards.length - i);
-      const w = c.w, gap = c.gap;
-      const total = n * w + (n - 1) * gap;
-      const top = c.top + ln * c.pitch * k;
-      for (let j = 0; j < n; j++) cardCompleta(ctx, c.cx - total / 2 + j * (w + gap), top, w, c.h * k, c.s * k, cards[i++], rel);
+    for (let ln = 0; ln < L.linhas; ln++) {
+      const n = L.porLinha[ln];
+      const total = n * L.w + (n - 1) * c.gap;
+      const top = L.topo + L.t0 * k + ln * ((L.t0 + c.h) * k + L.rgk);
+      for (let j = 0; j < n; j++) cardCompleta(ctx, c.cx - total / 2 + j * (L.w + c.gap), top, L.w, c.h * k, c.s * k, cards[i++], rel);
     }
   };
 }
@@ -356,6 +469,54 @@ function xuxa(c) {
   };
 }
 
+/**
+ * Show de Mágica: na 1ª linha, calendário + datas (quebram na vírgula, como no PSD)
+ * e relógio + horário; na 2ª, pino + local, centralizado. Medidas do PSD; a linha
+ * se recentraliza conforme o texto e encolhe por inteiro se passar de `maxw`.
+ */
+function magica(c) {
+  return (ctx, d, R, rel) => {
+    const ic = R.ic;
+    const g = d.magica;
+    const q = (g.quando || '').trim();
+    const v = q.indexOf(',');
+    const linhas = v > 0 ? [q.slice(0, v + 1), q.slice(v + 1).trim()] : [q];
+    const TR = -40;
+    const larg = (t, s) => medir(ctx, t, 'bold', s, TR);
+    const total = (k) =>
+      c.cal[0] * k + c.cal[1] * k + Math.max(...linhas.map((t) => larg(t, c.fa * k))) +
+      (g.hora ? c.gg * k + c.rel[0] * k + c.rel[1] * k + larg(g.hora, c.fa * k) : 0);
+    const k = Math.min(1, c.maxw / total(1));
+    if (k < 1) rel.reducoes.push({ campo: 'Datas e horário', texto: '', fator: k });
+    const fa = c.fa * k;
+    let x = c.cx - total(k) / 2;
+    icone(ctx, ic.calendario, x, c.cal[2], c.cal[0] * k);
+    x += (c.cal[0] + c.cal[1]) * k;
+    if (linhas.length === 2) {
+      // as duas linhas centradas no ícone, com a entrelinha do PSD
+      const b1 = c.ty - (c.lead * k + cap(ctx, 'bold', fa)) / 2 + cap(ctx, 'bold', fa);
+      texto(ctx, x, b1, linhas[0], 'bold', fa, COR.deep, { track: TR });
+      texto(ctx, x, b1 + c.lead * k, linhas[1], 'bold', fa, COR.deep, { track: TR });
+    } else {
+      texto(ctx, x, c.ty + cap(ctx, 'bold', fa) / 2, linhas[0], 'bold', fa, COR.deep, { track: TR });
+    }
+    x += Math.max(...linhas.map((t) => larg(t, fa)));
+    if (g.hora) {
+      x += c.gg * k;
+      icone(ctx, ic.relogio, x, c.rel[2], c.rel[0] * k);
+      x += (c.rel[0] + c.rel[1]) * k;
+      texto(ctx, x, c.ty + cap(ctx, 'bold', fa) / 2, g.hora, 'bold', fa, COR.deep, { track: TR });
+    }
+    if (g.local) {
+      const fl = caber(ctx, rel, g.local, 'bold', c.fl, c.maxw - c.pin[0] - c.pin[1], TR, 'Local');
+      const w = c.pin[0] + c.pin[1] + larg(g.local, fl);
+      const x0 = c.cx - w / 2;
+      icone(ctx, ic.pin, x0, c.pin[2], c.pin[0]);
+      texto(ctx, x0 + c.pin[0] + c.pin[1], c.ly + cap(ctx, 'bold', fl) / 2, g.local, 'bold', fl, COR.deep, { track: TR });
+    }
+  };
+}
+
 function samba(c) {
   return (ctx, d, R, rel) => {
     const ic = R.ic;
@@ -456,7 +617,10 @@ const altura = (dias, pag) => pag.reduce((s, dia) => s + (dias[dia]?.length || 0
 function infantil(c) {
   return (ctx, d, R, rel, pagina = 0) => {
     const dias = d[c.chave].dias;
-    selo(ctx, R, ...c.selo);
+    seloInfantil(ctx, R, c.seloI);
+    // título na faixa azul (o template de dezembro é o mesmo para as duas faixas etárias)
+    const [tx, tb, ts, tmax] = c.titulo;
+    texto(ctx, tx, tb, c.nomeTitulo, 'heavy', caber(ctx, rel, c.nomeTitulo, 'heavy', ts, tmax, 0, 'Título'), COR.branco, { align: 'c' });
     const pFit = (c.bottom - c.top) / Math.max(...PAGINAS.map((p) => altura(dias, p)));
     const f = Math.min(c.f, pFit / 1.4);
     if (f < c.f * 0.999) rel.reducoes.push({ campo: 'Quantidade de atividades', texto: '', fator: f / c.f });
@@ -488,9 +652,12 @@ const F = (base, id, desenhar, extra = {}) => ({ ...base, id, desenhar, icones: 
 
 const icones = (id, nomes) => Object.fromEntries(nomes.map((n) => [n, `assets/lazer/icones/${id}-${n}.png`]));
 
+// `grupo` organiza o menu do editor: 'programacao' (peças que listam várias
+// atividades do mês) ou, sem grupo, atração (uma peça por evento). Peça nova de
+// evento entra só com id, nome, resumo e formatos; o menu a põe em ordem alfabética.
 export const ATRACOES = [
   {
-    id: 'teatral', nome: 'Shows Teatrais', resumo: 'Shows, cinema e espetáculos no teatro',
+    id: 'teatral', grupo: 'programacao', nome: 'Shows Teatrais', resumo: 'Shows, cinema e espetáculos no teatro',
     formatos: [
       F(A4, 'teatral-a4', teatral({ x0: 310, x1: 2171, y0: 1172, y1: 3080, mes: [1180.5, 1124, 94.4], nota: [1240, 3140, 40] })),
       F(TVV, 'teatral-tvv', teatral({ x0: 70, x1: 1010, y0: 718, y1: 1690, mes: [540, 688, 54.5], nota: [540, 1730, 22] })),
@@ -498,15 +665,15 @@ export const ATRACOES = [
     ],
   },
   {
-    id: 'completa', nome: 'Programação Completa', resumo: 'Shows Teatrais e outras atividades',
+    id: 'completa', grupo: 'programacao', nome: 'Programação Completa', resumo: 'Shows Teatrais e outras atividades',
     formatos: [
-      F(A4, 'completa-a4', completa({ nome: 'Impressão A4', selo: [1240, 150, 1180], manchete: [1240, 1224, 1387, 135.7, 2050], top: 1655, pitch: 420, limite: 2860, porLinha: 3, w: 712, h: 201, gap: 25, s: 1, cx: 1240 }), { comSelo: true }),
-      F(TVV, 'completa-tvv', completa({ nome: 'TV vertical', selo: [540, 70, 600], manchete: [540, 606, 666, 50.4, 900], top: 772, pitch: 210, limite: 1658, porLinha: 2, w: 454, h: 128, gap: 21, s: 454 / 712, cx: 540 }), { comSelo: true }),
-      F(TVH, 'completa-tvh', completa({ nome: 'TV horizontal', selo: [440, 236, 560], manchete: [1395, 164, 225, 50.9, 820], top: 338, pitch: 172, limite: 820, porLinha: 3, w: 294, h: 83, gap: 10, s: 294 / 712, cx: 1375 }), { comSelo: true }),
+      F(A4, 'completa-a4', completa({ nome: 'Impressão A4', selo: [1240, 150, 1180], chamada: [1069, 66], manchete: [1240, 1224, 1387, 135.7, 2050], top: 1655, pitch: 420, limite: 2860, porLinha: 3, w: 712, h: 201, gap: 25, s: 1, cx: 1240 }), { comSelo: true }),
+      F(TVV, 'completa-tvv', completa({ nome: 'TV vertical', selo: [540, 70, 600], chamada: [546, 35], larguraMax: 1000, manchete: [540, 606, 666, 50.4, 900], top: 772, pitch: 210, limite: 1658, porLinha: 2, w: 454, h: 128, gap: 21, s: 454 / 712, cx: 540 }), { comSelo: true }),
+      F(TVH, 'completa-tvh', completa({ nome: 'TV horizontal', selo: [440, 236, 560], chamada: [104, 36], manchete: [1395, 164, 225, 50.9, 820], top: 338, pitch: 172, limite: 820, porLinha: 3, w: 294, h: 83, gap: 10, s: 294 / 712, cx: 1375 }), { comSelo: true }),
     ],
   },
   {
-    id: 'musica', nome: 'Música ao Vivo', resumo: 'Estilo musical de cada dia no bar',
+    id: 'musica', grupo: 'programacao', nome: 'Música ao Vivo', resumo: 'Estilo musical de cada dia no bar',
     formatos: [
       F(A4, 'musica-a4', musica({ x0: 273, x1: 2211, top: 1659, h: 152, pitch: 158, dayx: 348, stylex: 897, size: 74.9, r: 34, mes: ['Programação de {mes}', 1240, 1526, 57], todos: [1240, 1602, 63.8], local: [1240, 2960, 91.8] })),
       F(TVV, 'musica-tvv', musica({ x0: 97, x1: 984, top: 1017, h: 70, pitch: 72, dayx: 132, stylex: 380, size: 34.3, r: 16, mes: ['Programação de {mes}', 540, 936, 30.3], todos: [540, 976, 33.95], local: [540, 1615, 35.7] })),
@@ -514,7 +681,7 @@ export const ATRACOES = [
     ],
   },
   {
-    id: 'piscina', nome: 'Lazer na Piscina', resumo: 'Atividades de todos os dias e da tarde',
+    id: 'piscina', grupo: 'programacao', nome: 'Lazer na Piscina', resumo: 'Atividades de todos os dias e da tarde',
     formatos: [
       F(A4, 'piscina-a4', piscina({ id: 'piscina-a4', nome: 'Impressão A4', x: 450, xr: 1308, size: 57.8, limite: 2900 })),
       F(TVV, 'piscina-tvv', piscina({ id: 'piscina-tvv', nome: 'TV vertical', x: 170, xr: 571, size: 27, limite: 1600 })),
@@ -522,7 +689,7 @@ export const ATRACOES = [
     ],
   },
   {
-    id: 'fitness', nome: 'Programação Fitness', resumo: 'Aulas da semana, horários e locais',
+    id: 'fitness', grupo: 'programacao', nome: 'Programação Fitness', resumo: 'Aulas da semana, horários e locais',
     formatos: [
       F({ nome: 'Feed e WhatsApp', w: 1080, h: 1440, uso: 'tela' }, 'fitness-feed', fitness({ titulo: [['Programação de {mes}'], 540, 392, 56, 0], tituloMax: 990, area: [64, 1017, 425, 1112, 29.7, 13] })),
       F({ nome: 'Stories', w: 1080, h: 1920, uso: 'tela' }, 'fitness-stories', fitness({ titulo: [['Programação', 'de {mes}'], 547, 626, 58, 68], tituloMax: 990, area: [52, 1029, 760, 1510, 30.3, 16] })),
@@ -552,6 +719,14 @@ export const ATRACOES = [
     ],
   },
   {
+    id: 'magica', nome: 'Show de Mágica', resumo: 'Datas, horário e local',
+    formatos: [
+      // ícones: [largura, espaço até o texto, centro vertical]; ty/ly: centro dos textos
+      F(A4, 'magica-a4', magica({ cx: 1240, maxw: 2000, fa: 87.1, lead: 103.8, fl: 91.5, gg: 285, ty: 2571.7, ly: 2811.4, cal: [117, 25, 2569], rel: [153, 26, 2578.5], pin: [115, 12, 2806.5] }), { icones: icones('magica-a4', ['calendario', 'relogio', 'pin']) }),
+      F(TVV, 'magica-tvv', magica({ cx: 540, maxw: 900, fa: 43.5, lead: 51.8, fl: 45.7, gg: 142, ty: 1396.5, ly: 1516, cal: [60, 12, 1395], rel: [78, 12, 1399.5], pin: [59, 6, 1514] }), { icones: icones('magica-tvv', ['calendario', 'relogio', 'pin']) }),
+    ],
+  },
+  {
     id: 'xuxa', nome: 'Xou da Xôxa', resumo: 'Datas, horário e local',
     formatos: [
       F(A4, 'xuxa-a4', xuxa({ centro: 2175, a: 88.3, b: 80.4, gi: 27, gg: 64, dist: 180, cxData: 1240, cxInfo: 1143 }), { icones: icones('xuxa-a4', ['calendario', 'relogio', 'pin']) }),
@@ -574,23 +749,32 @@ export const ATRACOES = [
       F(TVH, 'nordeste-tvh', nordeste({ id: 'nordeste-tvh', cx: 955, info: 43.7, quando: [[107, 283, 48, 'l'], [107, 327, 48]], quandoMax: 520 }), { icones: icones('nordeste-tvh', ['relogio', 'pin']) }),
     ],
   },
+  // Template de dezembro (PSDs "Lazer - Programação Infantil_TV_*"): um fundo só para
+  // as duas faixas etárias, título desenhado na faixa azul. Colunas e corpos do A4 vêm
+  // da camada "tabela" do PSD; TV vertical e horizontal escalam pela caixa branca.
+  // `bottom` para antes das nuvens 3D que invadem os cantos de baixo da caixa.
   ...['712', '46'].map((faixa) => {
     const c712 = faixa === '712';
     const chave = `infantil${faixa}`;
-    const P = { paginas: 3, comSelo: true };
+    const nomeTitulo = `PROGRAMAÇÃO INFANTIL (${c712 ? '7 A 12' : '4 A 6'} ANOS)`;
+    const P = (fundo) => ({ paginas: 3, comSelo: true, seloInfantil: true, fundo });
+    const I = (c) => infantil({ chave, nomeTitulo, ...c });
     return {
-      id: chave, nome: `Infantil ${c712 ? '7 a 12' : '4 a 6'} anos`, resumo: 'Atividades da recreação, dia a dia',
-      formatos: c712
-        ? [
-            F(A4, 'inf712-a4', infantil({ chave, cx: 1231, top: 905, bottom: 3150, xt: 307, xa: 601, xl: 1541, xmax: 2250, f: 50.1, selo: [1240, 75, 900] }), P),
-            F(TVV, 'inf712-tvv', infantil({ chave, cx: 545, top: 684, bottom: 1600, xt: 155, xa: 282, xl: 691, xmax: 995, f: 21.7, selo: [540, 70, 520] }), P),
-            F(TVH, 'inf712-tvh', infantil({ chave, cx: 1418, top: 150, bottom: 945, xt: 1065, xa: 1174, xl: 1524, xmax: 1815, f: 18.6, selo: [470, 345, 540] }), P),
-          ]
-        : [
-            F(A4, 'inf46-a4', infantil({ chave, cx: 1240, top: 1045, bottom: 3080, xt: 312, xa: 643, xl: 1493, xmax: 2265, f: 50.1, selo: [1240, 120, 900] }), P),
-            F(TVV, 'inf46-tvv', infantil({ chave, cx: 545, top: 684, bottom: 1590, xt: 120, xa: 261, xl: 622, xmax: 995, f: 21.3, selo: [540, 80, 500] }), P),
-            F(TVH, 'inf46-tvh', infantil({ chave, cx: 1418, top: 128, bottom: 970, xt: 1040, xa: 1201, xl: 1508, xmax: 1815, f: 19.8, selo: [455, 320, 540] }), P),
-          ],
+      id: chave, grupo: 'programacao', nome: `Infantil ${c712 ? '7 a 12' : '4 a 6'} anos`, resumo: 'Atividades da recreação, dia a dia',
+      formatos: [
+        F(A4, `inf${faixa}-a4`, I({
+          titulo: [1240, 780, 66.1, 1480], cx: 1240, top: 880, bottom: 2900, xt: 312, xa: 643, xl: 1493, xmax: 2265, f: 50,
+          seloI: { selo: [791, 138, 1725, 590], passagens: [1589, 355, 1844, 623], logo: [784, 426, 1024, 640] },
+        }), P('infantil-a4')),
+        F(TVV, `inf${faixa}-tvv`, I({
+          titulo: [540, 494, 30.9, 690], cx: 538.5, top: 560, bottom: 1650, xt: 105, xa: 259, xl: 657, xmax: 1015, f: 23.4,
+          seloI: { selo: [280, 117, 804, 371], passagens: [726, 240, 870, 391], logo: [275, 280, 410, 401] },
+        }), P('infantil-tvv')),
+        F(TVH, `inf${faixa}-tvh`, I({
+          titulo: [1419, 151, 30.9, 690], cx: 1419, top: 200, bottom: 960, xt: 1050, xa: 1181, xl: 1520, xmax: 1820, f: 19.9,
+          seloI: { selo: [129, 347, 841, 693], passagens: [715, 520, 910, 725], logo: [123, 569, 307, 732] },
+        }), P('infantil-tvh')),
+      ],
     };
   }),
 ];
@@ -598,22 +782,27 @@ export const ATRACOES = [
 export const PAGINAS_INFANTIL = ['Segunda e terça', 'Quarta e quinta', 'Sexta a domingo'];
 
 // ---------------------------------------------------------------- produção
-const SELO_PADRAO = 'assets/lazer/icones/selo-novembro.png';
 const POSTER_PADRAO = 'assets/lazer/icones/poster-padrao.jpg';
 
 /** Carrega fundo, ícones, selo e pôster de um formato. */
 export async function recursos(fmt, d, imagem) {
   const [fundo, ...ics] = await Promise.all([
-    imagem(`assets/lazer/fundos/${fmt.id}.jpg`),
+    imagem(`assets/lazer/fundos/${fmt.fundo || fmt.id}.jpg`),
     ...Object.values(fmt.icones).map(imagem),
   ]);
   const ic = Object.fromEntries(Object.keys(fmt.icones).map((k, i) => [k, ics[i]]));
-  if (fmt.comSelo) {
+  if (fmt.seloInfantil) {
+    [ic.infPassagens, ic.infLogo] = await Promise.all([
+      imagem('assets/lazer/icones/infantil-passagens.png'),
+      imagem('assets/lazer/icones/infantil-logo.png'),
+    ]);
+  } else if (fmt.comSelo) {
     ic.passagens = await imagem('assets/lazer/icones/passagens.png');
   }
-  const seloImg = fmt.comSelo ? await imagem(d.selo || SELO_PADRAO) : null;
+  const seloInfo = fmt.comSelo ? seloDe(d) : null;
+  const seloImg = seloInfo ? await imagem(seloInfo.src) : null;
   const poster = fmt.comPoster ? await imagem(d.cine.poster || POSTER_PADRAO) : null;
-  return { fundo, ic, selo: seloImg, poster };
+  return { fundo, ic, selo: seloImg, seloInfo, poster };
 }
 
 /**

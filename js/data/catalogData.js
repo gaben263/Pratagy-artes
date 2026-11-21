@@ -32,6 +32,13 @@ export const CATALOGO_DPI = 300;
 export const MATERIAL_PADRAO = 'PVC Adesivado';
 export const FORMATO_PADRAO = 'PDF';
 
+/**
+ * Mês das artes fixas do Lazer (arquivos em assets/catalogo/lazer). Elas ficam no
+ * catálogo até o fim deste mês; o mês do editor é desenhado na hora
+ * (js/lazer/catalogoVivo.js). Ao trocar os arquivos por outro mês, troque aqui.
+ */
+export const MES_CATALOGO_LAZER = '2026-11';
+
 export const CATEGORIAS = {
   manutencao: { id: 'manutencao', nome: 'Manutenção', cor: '#E95029' },
   ab: { id: 'ab', nome: 'A&B', cor: '#008BCE' },
@@ -404,7 +411,9 @@ const ITENS = [
   // recepção, stories, feed, banner do app) mostra o formato de exibição e baixa só
   // a imagem, no tamanho exato em pixels. `formato` é o rótulo exibido no card.
   //
-  // Para virar o mês: troque os arquivos em assets/catalogo/lazer/ mantendo os IDs.
+  // São as artes de MES_CATALOGO_LAZER e saem do catálogo quando o mês acaba. Os
+  // meses seguintes não precisam de arquivo: o catálogo desenha as peças com a
+  // programação do editor (js/lazer/catalogoVivo.js).
   {
     id: 'programacao-completa-impressao',
     categoria: 'lazer',
@@ -1126,6 +1135,34 @@ export function tamanhoMm(item) {
     mmLargura: Number((item.largura * fator).toFixed(1)),
     mmAltura: Number((item.altura * fator).toFixed(1)),
   };
+}
+
+// Ordem dos formatos dentro de uma arte: impresso primeiro, depois redes sociais
+// e telas, das em pé para as deitadas.
+const ORDEM_FORMATO = ['Impressão A4', 'Feed e WhatsApp', 'Stories', 'TV vertical', 'TV horizontal', 'Banner do app', 'Wallpaper'];
+const ordemFormato = (f) => {
+  const i = ORDEM_FORMATO.indexOf(f);
+  return i < 0 ? ORDEM_FORMATO.length : i;
+};
+
+/**
+ * Junta os formatos de uma mesma arte ("Bingo — Impressão A4" e "Bingo — TV
+ * vertical" viram "Bingo", com 2 formatos). Só peças com `formato` (Lazer) são
+ * agrupadas; as demais formam um grupo de um item só. Mantém a ordem da lista.
+ *
+ * @returns {{ id: string, titulo: string, itens: object[] }[]}
+ */
+export function agruparCatalogo(itens) {
+  const grupos = new Map();
+  for (const item of itens) {
+    const [nome] = item.titulo.split(' — ');
+    const chave = item.formato ? `${item.categoria}|${nome}` : item.id;
+    if (!grupos.has(chave)) grupos.set(chave, { id: chave, titulo: item.formato ? nome : item.titulo, itens: [] });
+    grupos.get(chave).itens.push(item);
+  }
+  const lista = [...grupos.values()];
+  lista.forEach((g) => g.itens.sort((a, b) => ordemFormato(a.formato) - ordemFormato(b.formato)));
+  return lista;
 }
 
 export function getItemCatalogo(id) {
