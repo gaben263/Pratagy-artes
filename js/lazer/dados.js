@@ -76,6 +76,11 @@ export const PROGRAMACAO_PUBLICADA = {
     ],
   },
 
+  // Peças que não acontecem neste mês: continuam no editor, mas saem do catálogo
+  // (o editor tem a chave "Faz parte da programação do mês" em cada peça).
+  // Fitness e Step não estão no Word de dezembro e ainda trazem as datas de novembro.
+  foraDoMes: ['fitness', 'step'],
+
   // Fitness e Step não estão na programação de dezembro: seguem os de novembro
   // até o Lazer mandar as aulas do mês.
   fitness: {
@@ -104,6 +109,22 @@ export const PROGRAMACAO_PUBLICADA = {
   magica: { quando: 'Segundas-feiras, dias 07 e 14/12', hora: '20h00', local: 'No Teatro' },
   samba: { quando: 'Toda quarta-feira', hora: 'às 21h00', local: 'Teatro' },
   nordeste: { quando: 'Toda quinta-feira', hora: 'às 21h00', local: 'Teatro' },
+
+  // Eventos com arte própria (peças de dezembro do Marketing). Campos: chamada e nota
+  // são opcionais; `atividades` (Solstício) substitui o horário único.
+  solsticio: {
+    chamada: 'Início da nova estação: vamos dar boas-vindas à estação mais quente do ano!',
+    quando: 'Segunda-feira, dia 21/12',
+    atividades: [A('15h', 'DJ Prestígio'), A('16h', 'Aula de alongamento com Sax')],
+    local: 'Praia',
+  },
+  sunset: { chamada: 'Com voz e violão – Well Filho', quando: 'Dias 22 e 30/12', hora: '16h30 às 17h45', local: 'Praia' },
+  h3samba: { chamada: '', quando: 'Sábados, dias 5 e 12/12', hora: '12h15', local: 'Bar da Piscina' },
+  cores: { chamada: '', quando: 'Dias 26 e 29/12', hora: '16h00', local: 'Praia', nota: 'Logo após o dance com a equipe Peixe-Boi' },
+  espuma: { chamada: '', quando: 'Dias 7 e 15/12', hora: '14h00', local: 'Área kids' },
+  cinepraia: { chamada: 'Sessão Cinema Família', quando: 'Quinta-feira, dia 17/12', hora: '18h00', local: 'Praia' },
+  circuito: { chamada: 'Tarde de brincadeiras com pula-pula e inflável', quando: 'Domingo, dia 13/12', hora: '14h às 16h', local: 'Gramado Multicultural' },
+  dance: { chamada: 'Com a equipe Peixe-Boi', quando: 'Dias 8 e 15/12', hora: '16h00', local: 'Piscina' },
 
   infantil712: {
     dias: {

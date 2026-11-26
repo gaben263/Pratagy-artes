@@ -609,8 +609,204 @@ function cine(c) {
   };
 }
 
+// ------------------------------------------------------------ eventos do mês
+// Peças de evento sobre as artes do Marketing de dezembro (Solstício, Sunset,
+// H3Samba, Festas, Cine Praia, Circuito Kids, Dance Party). O título é lettering
+// e fica no fundo; o texto editável é um bloco centrado entre o título e a onda:
+//
+//   chamada (opcional, quebra em até 2 linhas equilibradas)
+//   [calendário] DATAS
+//   [relógio] HORÁRIO   [pino] LOCAL       (ou uma linha por atividade + o local)
+//   nota (opcional)
+//
+// O bloco ocupa a faixa [top, bottom] de cada formato. Horário e local que não
+// cabem lado a lado vão para linhas separadas antes de encolher; se o bloco não
+// couber na altura, encolhe por inteiro (e avisa). `painel` desenha um cartão
+// atrás do texto nas artes de foto movimentada; nas de fundo liso o texto vai
+// direto, com uma sombra leve quando `sombra` pede.
+
+const tintas = new WeakMap();
+/** Ícone de uma cor só (PNG das camadas de forma) redesenhado na cor pedida. */
+function tingir(img, cor) {
+  let porCor = tintas.get(img);
+  if (!porCor) tintas.set(img, (porCor = new Map()));
+  if (!porCor.has(cor)) {
+    const cv = document.createElement('canvas');
+    cv.width = img.naturalWidth;
+    cv.height = img.naturalHeight;
+    const g = cv.getContext('2d');
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = cor;
+    g.fillRect(0, 0, cv.width, cv.height);
+    porCor.set(cor, { cv, w: img.naturalWidth, h: img.naturalHeight });
+  }
+  return porCor.get(cor);
+}
+
+/** Até duas linhas, cortando na palavra que deixa as duas mais parecidas. */
+function duasLinhasEquilibradas(ctx, t, key, size, track, maxw) {
+  if (medir(ctx, t, key, size, track) <= maxw) return [t];
+  const p = t.split(/\s+/).filter(Boolean);
+  let melhor = [t], larg = Infinity;
+  for (let i = 1; i < p.length; i++) {
+    const a = p.slice(0, i).join(' '), b = p.slice(i).join(' ');
+    const w = Math.max(medir(ctx, a, key, size, track), medir(ctx, b, key, size, track));
+    if (w < larg) { larg = w; melhor = [a, b]; }
+  }
+  return melhor;
+}
+
+// Corpos no A4 (px a 300 DPI); a TV usa os mesmos multiplicados por `s`.
+const EV = { chamada: 74, data: 118, info: 90, nota: 64 };
+const EV_TRACK = { heavy: -15, bold: -10 };
+
+/**
+ * Linhas do bloco no fator `k` (1 = corpo cheio). Cada linha: { h, antes, w, draw(cx, base) }.
+ * `rel` só é passado na montagem final, para registrar o que precisou encolher.
+ */
+function linhasEvento(ctx, ev, c, R, k, rel) {
+  const s = c.s * k;
+  const maxw = c.maxw;
+  const cor = c.cor, corIc = c.icone || c.cor, dest = c.destaque || c.cor;
+  const linhas = [];
+  const ic = (nome) => tingir(R.ic[nome], corIc);
+
+  const linhaTexto = (t, key, size, corT, antes, campo) => {
+    const tr = EV_TRACK[key] || 0;
+    const f = caber(ctx, rel, t, key, size, maxw, tr, campo);
+    linhas.push({
+      h: cap(ctx, key, f), antes, w: medir(ctx, t, key, f, tr),
+      draw: (x, b) => texto(ctx, x, b, t, key, f, corT, { track: tr, align: 'c' }),
+    });
+  };
+  // pares [ícone, texto] lado a lado; o ícone tem 1,3x a altura das maiúsculas
+  const medidaPar = (pares, key, f) => {
+    const tr = EV_TRACK[key];
+    const ch = cap(ctx, key, f), ih = 1.3 * ch, gi = 0.3 * f, gg = 0.85 * f;
+    const ws = pares.map(([img, t]) => (ih * img.w) / img.h + gi + medir(ctx, t, key, f, tr));
+    return { tr, ch, ih, gi, gg, ws, w: ws.reduce((a, b) => a + b, 0) + gg * (pares.length - 1) };
+  };
+  const linhaIcones = (pares, key, size, antes, campo) => {
+    let f = size;
+    let m = medidaPar(pares, key, f);
+    if (m.w > maxw) {
+      const fator = maxw / m.w;
+      rel?.reducoes.push({ campo, texto: pares.map((p) => p[1]).join(' · '), fator });
+      f *= fator;
+      m = medidaPar(pares, key, f);
+    }
+    linhas.push({
+      h: m.ch, antes, w: m.w,
+      draw: (cx, b) => {
+        let x = cx - m.w / 2;
+        const meio = b - m.ch / 2;
+        pares.forEach(([img, t], i) => {
+          const iw = (m.ih * img.w) / img.h;
+          ctx.drawImage(img.cv, x, meio - m.ih / 2, iw, m.ih);
+          texto(ctx, x + iw + m.gi, b, t, key, f, cor, { track: m.tr });
+          x += m.ws[i] + m.gg;
+        });
+      },
+    });
+  };
+
+  const fc = EV.chamada * s, fd = EV.data * s, fi = EV.info * s, fn = EV.nota * s;
+  const chamada = (ev.chamada || '').trim();
+  if (chamada) {
+    duasLinhasEquilibradas(ctx, chamada, 'bold', fc, EV_TRACK.bold, maxw).forEach((t, i) =>
+      linhaTexto(t, 'bold', fc, dest, i ? 0.42 * fc : 0, 'Chamada'));
+  }
+  const quando = M(ev.quando);
+  if (quando) linhaIcones([[ic('calendario'), quando]], 'heavy', fd, linhas.length ? 0.85 * fd : 0, 'Datas');
+
+  // Horário, atividades e local saem como digitados (em caixa alta o "0" da Fibra
+  // One vira "O": "16HOO"); só as datas, a manchete do bloco, ficam em maiúsculas.
+  const local = (ev.local || '').trim();
+  const antesInfo = () => (linhas.length ? 0.62 * fi : 0);
+  if (Array.isArray(ev.atividades)) {
+    for (const a of ev.atividades) {
+      const t = [(a.hora || '').trim(), (a.atividade || '').trim()].filter(Boolean).join(' – ');
+      if (t) linhaIcones([[ic('relogio'), t]], 'bold', fi, antesInfo(), 'Atividade');
+    }
+    if (local) linhaIcones([[ic('pin'), local]], 'bold', fi, antesInfo(), 'Local');
+  } else {
+    const hora = (ev.hora || '').trim();
+    const pares = [hora && [ic('relogio'), hora], local && [ic('pin'), local]].filter(Boolean);
+    // lado a lado quando cabem; senão, uma linha para cada (antes de encolher)
+    if (pares.length === 2 && medidaPar(pares, 'bold', fi).w > maxw) {
+      linhaIcones([pares[0]], 'bold', fi, antesInfo(), 'Horário');
+      linhaIcones([pares[1]], 'bold', fi, antesInfo(), 'Local');
+    } else if (pares.length) {
+      linhaIcones(pares, 'bold', fi, antesInfo(), 'Horário e local');
+    }
+  }
+  const nota = (ev.nota || '').trim();
+  if (nota) {
+    duasLinhasEquilibradas(ctx, nota, 'bold', fn, EV_TRACK.bold, maxw).forEach((t, i) =>
+      linhaTexto(t, 'bold', fn, dest, i ? 0.42 * fn : 0.95 * fn, 'Nota'));
+  }
+  return linhas;
+}
+
+function evento(c) {
+  return (ctx, d, R, rel) => {
+    const ev = d[c.chave] || {};
+    const p = c.painel;
+    const padY = p ? p.padY * c.s : 0;
+    const disponivel = c.bottom - c.top - 2 * padY;
+    const altura = (ls) => ls.reduce((s, l) => s + l.antes + l.h, 0);
+    let k = 1;
+    const h1 = altura(linhasEvento(ctx, ev, c, R, 1, null));
+    if (h1 > disponivel) {
+      k = disponivel / h1;
+      rel.reducoes.push({ campo: 'Quantidade de informações', texto: '', fator: k });
+      if (k < 0.7) rel.erros.push(`${c.nome}: há informação demais para o espaço da arte. Encurte a chamada ou a nota.`);
+    }
+    const linhas = linhasEvento(ctx, ev, c, R, k, rel);
+    if (!linhas.length) return;
+    const H = altura(linhas);
+    const meio = (c.top + c.bottom) / 2;
+    let y = meio - H / 2;
+
+    if (p) {
+      const W = Math.max(...linhas.map((l) => l.w));
+      const largura = Math.min(c.maxw + 2 * p.padX * c.s, Math.max(p.minW * c.s, W + 2 * p.padX * c.s));
+      ctx.save();
+      if (p.sombra) {
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+        ctx.shadowBlur = 40 * c.s;
+        ctx.shadowOffsetY = 14 * c.s;
+      }
+      ctx.globalAlpha = p.alpha ?? 1;
+      caixa(ctx, c.cx - largura / 2, y - padY, c.cx + largura / 2, y + H + padY, p.raio * c.s, p.cor);
+      ctx.restore();
+      if (p.borda) {
+        ctx.save();
+        ctx.strokeStyle = p.borda;
+        ctx.lineWidth = 5 * c.s;
+        ctx.beginPath();
+        ctx.roundRect(c.cx - largura / 2, y - padY, largura, H + 2 * padY, p.raio * c.s);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ctx.save();
+    if (c.sombra) {
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+      ctx.shadowBlur = 18 * c.s;
+      ctx.shadowOffsetY = 5 * c.s;
+    }
+    for (const l of linhas) {
+      y += l.antes + l.h;
+      l.draw(c.cx, y);
+    }
+    ctx.restore();
+  };
+}
+
 // ------------------------------------------------------------------ Infantil
-const PAGINAS = [['Segunda-feira', 'Terça-feira'], ['Quarta-feira', 'Quinta-feira'], ['Sexta-feira', 'Sábado', 'Domingo']];
+const PAGINAS =[['Segunda-feira', 'Terça-feira'], ['Quarta-feira', 'Quinta-feira'], ['Sexta-feira', 'Sábado', 'Domingo']];
 const TITULO = 1.7, RESPIRO = 0.7;
 const altura = (dias, pag) => pag.reduce((s, dia) => s + (dias[dia]?.length || 0), 0) + TITULO * pag.length + RESPIRO * (pag.length - 1);
 
@@ -651,6 +847,66 @@ const TVH = { nome: 'TV horizontal', w: 1920, h: 1080, uso: 'tela' };
 const F = (base, id, desenhar, extra = {}) => ({ ...base, id, desenhar, icones: [], ...extra });
 
 const icones = (id, nomes) => Object.fromEntries(nomes.map((n) => [n, `assets/lazer/icones/${id}-${n}.png`]));
+
+// Eventos do mês (ver `evento`): arte do Marketing (fundos/<id>-a4|tvv.jpg, os PNG
+// de "PEÇAS LAZER" de dezembro) + o bloco de informações. `a4`/`tvv` = faixa livre
+// [top, bottom] entre o título e a onda, medida em cada arte. Os ícones são os do
+// Show de Mágica, recoloridos com `icone` (ou `cor`). `tam` aumenta o bloco
+// inteiro quando a faixa livre é grande.
+const BRANCO = COR.branco;
+const PAINEL = { raio: 56, padX: 100, padY: 84, minW: 1500 };
+const EVENTOS = [
+  {
+    id: 'solsticio', nome: 'Solstício de Verão', resumo: 'Data, programação e local',
+    estilo: { cor: '#004EA3', icone: '#008BCE', destaque: '#008BCE', painel: { ...PAINEL, cor: '#FFFFFF', alpha: 0.95, sombra: true } },
+    a4: [1880, 2800], tvv: [1050, 1490],
+  },
+  {
+    id: 'sunset', nome: 'Sunset Pratagy', resumo: 'Atração, datas, horário e local',
+    estilo: { cor: BRANCO, destaque: '#FFD66B', sombra: true, tam: 1.15 },
+    a4: [2170, 2810], tvv: [1030, 1480],
+  },
+  {
+    id: 'h3samba', nome: 'H3Samba', resumo: 'Datas, horário e local',
+    estilo: { cor: BRANCO, painel: { ...PAINEL, cor: '#FF5728', raio: 40, sombra: true } },
+    a4: [2080, 2790], tvv: [1040, 1395],
+  },
+  {
+    id: 'cores', nome: 'Festa das Cores', resumo: 'Datas, horário, local e observação',
+    estilo: { cor: BRANCO, sombra: true, tam: 1.25 },
+    a4: [1900, 2790], tvv: [960, 1570],
+  },
+  {
+    id: 'espuma', nome: 'Festa da Espuma', resumo: 'Datas, horário e local',
+    estilo: { cor: BRANCO, destaque: '#FBBD03', painel: { ...PAINEL, cor: '#004EA3', alpha: 0.93, sombra: true } },
+    a4: [1900, 2760], tvv: [1080, 1560],
+  },
+  {
+    id: 'cinepraia', nome: 'Cine Praia Pratagy', resumo: 'Sessão, data, horário e local',
+    estilo: { cor: BRANCO, destaque: '#F2CD95', sombra: true, tam: 1.15 },
+    a4: [1980, 2820], tvv: [1060, 1580],
+  },
+  {
+    id: 'circuito', nome: 'Circuito Kids', resumo: 'Atração, data, horário e local',
+    estilo: { cor: '#0B1F68', icone: '#DE2C7C', destaque: '#DE2C7C', tam: 1.25 },
+    a4: [1600, 2790], tvv: [800, 1530],
+  },
+  {
+    id: 'dance', nome: 'Dance Party Pratagy', resumo: 'Equipe, datas, horário e local',
+    estilo: { cor: BRANCO, destaque: '#FF5FCB', painel: { ...PAINEL, cor: '#0A0820', alpha: 0.6, borda: 'rgba(120, 220, 255, 0.6)' } },
+    a4: [1940, 2790], tvv: [1080, 1540],
+  },
+];
+
+const pecaEvento = (e) => ({
+  id: e.id, nome: e.nome, resumo: e.resumo,
+  formatos: [
+    F(A4, `${e.id}-a4`, evento({ ...e.estilo, chave: e.id, nome: `${e.nome} (Impressão A4)`, s: e.estilo.tam || 1, cx: 1240, maxw: 1960, top: e.a4[0], bottom: e.a4[1] }),
+      { icones: icones('magica-a4', ['calendario', 'relogio', 'pin']) }),
+    F(TVV, `${e.id}-tvv`, evento({ ...e.estilo, chave: e.id, nome: `${e.nome} (TV vertical)`, s: 0.47 * (e.estilo.tam || 1), cx: 540, maxw: 940, top: e.tvv[0], bottom: e.tvv[1] }),
+      { icones: icones('magica-tvv', ['calendario', 'relogio', 'pin']) }),
+  ],
+});
 
 // `grupo` organiza o menu do editor: 'programacao' (peças que listam várias
 // atividades do mês) ou, sem grupo, atração (uma peça por evento). Peça nova de
@@ -749,6 +1005,7 @@ export const ATRACOES = [
       F(TVH, 'nordeste-tvh', nordeste({ id: 'nordeste-tvh', cx: 955, info: 43.7, quando: [[107, 283, 48, 'l'], [107, 327, 48]], quandoMax: 520 }), { icones: icones('nordeste-tvh', ['relogio', 'pin']) }),
     ],
   },
+  ...EVENTOS.map(pecaEvento),
   // Template de dezembro (PSDs "Lazer - Programação Infantil_TV_*"): um fundo só para
   // as duas faixas etárias, título desenhado na faixa azul. Colunas e corpos do A4 vêm
   // da camada "tabela" do PSD; TV vertical e horizontal escalam pela caixa branca.
@@ -782,7 +1039,12 @@ export const ATRACOES = [
 export const PAGINAS_INFANTIL = ['Segunda e terça', 'Quarta e quinta', 'Sexta a domingo'];
 
 // ---------------------------------------------------------------- produção
-const POSTER_PADRAO = 'assets/lazer/icones/poster-padrao.jpg';
+// Pôster do filme do mês no Cine Pratagy, usado enquanto ninguém envia outro pelo
+// editor. Dezembro: "Operação Presente". Troque o arquivo ao virar o mês.
+const POSTER_PADRAO = 'assets/lazer/icones/poster-dezembro.jpg';
+
+/** A peça entra no catálogo do mês? (o editor permite tirar as que não acontecem) */
+export const noMes = (d, id) => !(d.foraDoMes || []).includes(id);
 
 /** Carrega fundo, ícones, selo e pôster de um formato. */
 export async function recursos(fmt, d, imagem) {

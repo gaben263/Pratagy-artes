@@ -2042,6 +2042,46 @@ computador. Rascunho em localStorage (não vai para a planilha). Downloads: PDF 
 textura e selo "Premium à la carte" recortado do fundo, Amiri). Fonte Amiri (OFL) em
 `assets/fonts`, registrada como "Amiri Pratagy".
 
+### 3.44 Lazer: eventos de dezembro, pôster do Cine e peças fora do mês
+
+**Pedido.** Implementar os templates que faltavam da programação de dezembro (pasta "PEÇAS LAZER":
+Solstício, Sunset, H3Samba, Festa das Cores, Festa da Espuma, Cine Praia, Circuito Kids, Dance Party)
+com as informações do Word, revisar todas as peças de dezembro contra o documento e resolver o pôster
+do Cine Pratagy, que ainda mostrava o filme de novembro.
+
+**Peças novas (A4 + TV vertical).** Os templates não têm camada de data, horário nem local: só o
+título em lettering. O fundo é o PNG exportado pelo Marketing (JPG em `fundos/<id>-a4|tvv.jpg`) e o
+texto é um bloco desenhado em Canvas (`evento` em `pecas.js`): chamada opcional (até 2 linhas
+equilibradas), calendário + datas em maiúsculas, relógio + horário e pino + local lado a lado (em
+linhas separadas quando não cabem, antes de encolher), ou uma linha por atividade no Solstício, e
+uma nota opcional. O bloco fica centrado na faixa livre entre o título e a onda, medida em cada arte;
+se não couber na altura, encolhe por inteiro (aviso; abaixo de 70% bloqueia). Ícones do Show de
+Mágica recoloridos em Canvas (`tingir`). Nas artes de foto movimentada há um cartão atrás do texto
+(Solstício branco, H3Samba laranja do "show music", Espuma azul, Dance Party escuro translúcido com
+borda neon); nas de fundo liso o texto vai direto, com sombra leve. Horário e local saem como
+digitados: em maiúsculas o "0" da Fibra One parece "O" ("16HOO").
+
+**`CINE PRATAGY.psd`.** Está na raiz da pasta do Cine, sem visualização: é o rascunho sobre o qual o
+Cine Praia foi montado (é a "Layer 1" oculta do `CINE PRAIA.psd`). A peça nova é o Cine Praia
+Pratagy (praia, dia 17); o Cine Pratagy do teatro segue com o template azul.
+
+**Pôster.** A planilha não tem programação de dezembro salva, então o catálogo usa a publicada, com
+`cine.poster` vazio, e o Cine caía no `poster-padrao.jpg` (filme de novembro). `POSTER_PADRAO` passou
+a ser `poster-dezembro.jpg` (Operação Presente, do arquivo "operação resgate.jpg" da pasta de
+dezembro); o antigo saiu. "Usar o pôster publicado" no editor volta para ele.
+
+**Revisão contra o Word.** Shows Teatrais, Completa, Música, Piscina, Bingo, Xou da Xôxa, Mágica,
+Samba, Nordeste e Infantis conferem. Fitness e Step não estão no Word e traziam as datas de novembro
+("Segunda-feira 9 e 23" cai numa quarta em dezembro): `prog.foraDoMes` (padrão `['fitness', 'step']`)
+tira peças do catálogo do mês. No editor, cada peça tem a chave "Faz parte da programação de
+<mês>"; fora do mês, o menu mostra "Fora deste mês" e a miniatura apagada, e a peça continua
+editável. `VERSAO` não mudou: rascunhos de dezembro ganham os campos novos pelo `completar()`.
+
+**Testes (Edge via Playwright).** As 16 peças novas e o Cine nos 3 formatos renderizados com a
+programação publicada, sem erro de encaixe; catálogo de dezembro com 24 artes, as 8 novas e sem
+Fitness/Step; editor: campo do Solstício redesenhando a prévia, chave dentro/fora do mês refletida no
+menu, 390 px sem rolagem lateral; nenhum erro de JS nem 404 de asset. Miniaturas do menu refeitas.
+
 ---
 
 ## 4. Bugs que eu mesmo introduzi

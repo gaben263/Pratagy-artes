@@ -9,7 +9,7 @@ Sistema interno de artes oficiais do Pratagy Beach. Sete módulos:
 | **Hospitalidade** | 8 artes prontas (cartões de hóspede, check-out, QR Code) mais o gerador da carta de boas-vindas manuscrita em A4 |
 | **Acqua Park** | Gera comunicados 1080×1440 px (WhatsApp) sobre fundo azul ou branco |
 | **RH** | Três peças 1080×1440 px: **Atenção** (comunicado só-texto), **Talento do Mês** (foto no polaroid + nome e setor) e **Aniversariantes do Dia** (de 1 a 9 colaboradores com foto circular, distribuídos automaticamente, com a data do aniversário ao lado do setor). Fotos e nomes ficam só em memória — recarregar apaga (LGPD) |
-| **Esportes e Lazer** | Catálogo da programação mensal de lazer (shows, música ao vivo, piscina, fitness, bingo, cinema, programação infantil de 4 a 6 e de 7 a 12 anos): 50 peças de novembro de 2026, em A4 para impressão e nos formatos de tela (TV vertical e horizontal, stories, feed, banner do app). Peças de tela baixam só a imagem; as A4 também em PDF |
+| **Esportes e Lazer** | Programação mensal de lazer (shows, música ao vivo, piscina, fitness, bingo, cinema, programação infantil de 4 a 6 e de 7 a 12 anos e os eventos do mês: Solstício, Sunset, H3Samba, Festa das Cores, Festa da Espuma, Cine Praia, Circuito Kids, Dance Party), em A4 para impressão e nos formatos de tela (TV vertical e horizontal, stories, feed). O catálogo do mês é desenhado na hora com a programação do editor; peças de tela baixam só a imagem, as A4 também em PDF |
 | **Black Friday** | Cinco cards 1080×1440 px de comemoração de vendedor da campanha 2026: **Já Vendi** (vendedor + conquista de 50K a 2MI), **Meta Batida**, **Meta Batida Dourado** (a mesma comemoração na arte dourada), **Meta com Ajuda** (vendedor + o colega que ajudou) e **Top 3**. Meta Batida, Meta Batida Dourado e Meta com Ajuda têm o nível da meta: "META BATIDA!", "SUPER META BATIDA!" ou "MEGA META BATIDA!". Vendedor escolhido num seletor com foto; a foto já vem enquadrada no rosto. E o **Botton** (6,5 cm, para impressão): foto do colaborador na moldura de lâmpadas + nome livre numa pílula dourada, um arquivo por botton ou vários colaboradores na mesma folha A4. E o **Retrato** (A4): a foto do colaborador na moldura de retratos da campanha, com o nome na pílula dourada |
 
 > Cada setor mostra uma categoria só, definida em `categoriaCatalogo`. `fluxo: 'catalogo'` abre
@@ -171,7 +171,12 @@ As peças ficam em `assets/catalogo/lazer/<id>.jpg` (JPG, 300 DPI) com miniatura
 `assets/catalogo/thumbs/lazer/<id>.jpg`. Para publicar a programação de outro mês, substitua os
 arquivos **mantendo os IDs** e atualize `tituloCatalogo` do setor `lazer` em `js/data/models.js`
 (ele diz de que mês é a programação), atualize `PROGRAMACAO_PUBLICADA` e `VERSAO` em
-`js/lazer/dados.js` e troque o selo em `assets/lazer/icones/`. Atração nova ou removida = acrescentar ou apagar o item
+`js/lazer/dados.js`, troque o selo em `assets/lazer/icones/` e o pôster do Cine Pratagy
+(`assets/lazer/icones/poster-dezembro.jpg`, `POSTER_PADRAO` em `pecas.js`). Peças que não acontecem
+no mês vão em `foraDoMes` (ou na chave "Faz parte da programação do mês" do editor) e saem do catálogo.
+Evento novo com arte do Marketing: o PNG de cada formato vira `assets/lazer/fundos/<id>-a4|tvv.jpg`, uma
+linha em `EVENTOS` (`pecas.js`, com a faixa livre entre o título e a onda), os dados em `dados.js` e o
+formulário em `FORMULARIOS` (`lazerStep.js`, helper `EVENTO`); depois `python tools/miniaturas-lazer.py`. Atração nova ou removida = acrescentar ou apagar o item
 correspondente em `catalogData.js`. O campo `uso` decide a tela de download: `'impressao'` mostra
 instruções de gráfica e PDF; `'tela'` mostra o formato de exibição e baixa só a imagem.
 

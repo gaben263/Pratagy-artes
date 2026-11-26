@@ -16,7 +16,7 @@ import { showToast, confirmModal } from '../common.js';
 import { comemorar } from '../confetti.js';
 import { baixarRegistrando } from '../../nuvem/downloads.js';
 import { criarSincronia } from '../../lazer/nuvem.js';
-import { ATRACOES, PAGINAS_INFANTIL, SELOS, SELO_PADRAO, seloDoMes, recursos, desenhar } from '../../lazer/pecas.js';
+import { ATRACOES, PAGINAS_INFANTIL, SELOS, SELO_PADRAO, seloDoMes, recursos, desenhar, noMes } from '../../lazer/pecas.js';
 import { imagem } from '../../lazer/kit.js';
 import { carregarFontes, nomeArquivo, baixarBlob, jpg, salvarPeca, infoLazer } from '../../lazer/exportar.js';
 import {
@@ -31,6 +31,25 @@ const DIA = (c = 'dia') => ({ tipo: 'select', c, r: 'Dia da semana', opcoes: DIA
 const HORA = (ph = '20h00') => T('hora', 'Horário', { ph, curto: true });
 
 const ITEM_ATIVIDADE = [HORA('16h15'), T('atividade', 'Atividade', { ph: 'Hidro recreativa' })];
+
+/**
+ * Formulário das peças de evento (arte do Marketing + bloco de informações).
+ * Chamada e observação são opcionais em todas; `atividades` troca o horário
+ * único por uma lista (horário + atividade), como no Solstício.
+ */
+const EVENTO = (id, { chamada = '', quando = 'Dias 7 e 15/12', hora = '16h00', local = 'Praia', atividades = false } = {}) => [
+  T(`${id}.chamada`, 'Chamada', { ph: chamada || 'Opcional. Ex.: Com a equipe Peixe-Boi', dica: 'Opcional. Fica acima das datas, em até duas linhas.' }),
+  T(`${id}.quando`, 'Datas', { ph: quando }),
+  ...(atividades
+    ? [{
+        tipo: 'lista', c: `${id}.atividades`, r: 'Programação', nomeItem: 'atividade', compacta: true,
+        resumo: (i) => i.atividade, novo: () => ({ hora: '', atividade: '' }),
+        campos: [HORA('15h'), T('atividade', 'Atividade', { ph: 'DJ Prestígio' })],
+      }]
+    : [T(`${id}.hora`, 'Horário', { ph: hora })]),
+  T(`${id}.local`, 'Local', { ph: local }),
+  T(`${id}.nota`, 'Observação', { ph: 'Opcional. Ex.: Logo após o dance com a equipe Peixe-Boi', dica: 'Opcional. Fica abaixo do local, em letra menor.' }),
+];
 
 const FORMULARIOS = {
   teatral: [
@@ -135,6 +154,14 @@ const FORMULARIOS = {
     T('nordeste.hora', 'Horário', { ph: 'às 21h00' }),
     T('nordeste.local', 'Local', { ph: 'Teatro' }),
   ],
+  solsticio: EVENTO('solsticio', { quando: 'Segunda-feira, dia 21/12', atividades: true }),
+  sunset: EVENTO('sunset', { chamada: 'Com voz e violão – Well Filho', quando: 'Dias 22 e 30/12', hora: '16h30 às 17h45' }),
+  h3samba: EVENTO('h3samba', { quando: 'Sábados, dias 5 e 12/12', hora: '12h15', local: 'Bar da Piscina' }),
+  cores: EVENTO('cores', { quando: 'Dias 26 e 29/12' }),
+  espuma: EVENTO('espuma', { hora: '14h00', local: 'Área kids' }),
+  cinepraia: EVENTO('cinepraia', { chamada: 'Sessão Cinema Família', quando: 'Quinta-feira, dia 17/12', hora: '18h00' }),
+  circuito: EVENTO('circuito', { chamada: 'Tarde de brincadeiras com pula-pula e inflável', quando: 'Domingo, dia 13/12', hora: '14h às 16h', local: 'Gramado Multicultural' }),
+  dance: EVENTO('dance', { chamada: 'Com a equipe Peixe-Boi', quando: 'Dias 8 e 15/12', local: 'Piscina' }),
   infantil712: [{ tipo: 'dias', c: 'infantil712.dias' }],
   infantil46: [{ tipo: 'dias', c: 'infantil46.dias' }],
 };
@@ -298,8 +325,18 @@ function posterHtml() {
 
 function formularioHtml() {
   const a = atual();
+  const dentro = noMes(prog, a.id);
   const cabecalho = `<div class="mb-4"><h2 class="font-fibra text-xl font-extrabold text-brand-deep">${a.nome}</h2>
-    <p class="text-sm text-slate-500">${a.resumo}. Vale para ${a.formatos.length === 1 ? 'o formato' : `os ${a.formatos.length} formatos`} ao lado.</p></div>`;
+    <p class="text-sm text-slate-500">${a.resumo}. Vale para ${a.formatos.length === 1 ? 'o formato' : `os ${a.formatos.length} formatos`} ao lado.</p>
+    <label class="mt-3 flex cursor-pointer items-start gap-2.5 rounded-xl border-2 px-3 py-2.5 text-sm transition-colors
+      ${dentro ? 'border-slate-100 bg-white text-slate-600' : 'border-amber-200 bg-amber-50 text-amber-800'}">
+      <input type="checkbox" data-no-mes ${dentro ? 'checked' : ''}
+        class="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-brand-blue focus:ring-brand-blue" />
+      <span><span class="font-bold">Faz parte da programação de ${escapeHtml(prog.mes.toLowerCase())}</span>
+        <span class="block text-xs ${dentro ? 'text-slate-400' : 'text-amber-700'}">${dentro
+          ? 'A peça aparece no catálogo do mês para todos baixarem.'
+          : 'Fora do catálogo deste mês. Continua aqui para editar e baixar quando voltar.'}</span></span>
+    </label></div>`;
   return cabecalho + FORMULARIOS[atracaoId]
     .map((f) => {
       if (f.tipo === 'lista') return listaHtml(f, f.c);
@@ -694,6 +731,7 @@ function montarAtracoes() {
 
 function itemPeca(a) {
   const sel = a.id === atracaoId;
+  const fora = !noMes(prog, a.id);
   return `
     <li>
       <button type="button" data-atracao="${a.id}" aria-current="${sel ? 'page' : 'false'}" title="${escapeHtml(a.resumo)}"
@@ -701,11 +739,11 @@ function itemPeca(a) {
           focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-blue
           ${sel ? 'bg-brand-light/50' : 'hover:bg-white'}">
         <img src="${miniaturas.get(a.id) || `assets/lazer/miniaturas/${a.id}.jpg`}" alt="" width="33" height="44" loading="lazy" decoding="async"
-          class="h-11 w-[33px] shrink-0 rounded-md bg-slate-200 object-cover shadow-sm transition
+          class="h-11 w-[33px] shrink-0 rounded-md bg-slate-200 object-cover shadow-sm transition ${fora ? 'opacity-40 grayscale' : ''}
             ${sel ? 'ring-2 ring-brand-deep ring-offset-2 ring-offset-brand-light/50' : 'ring-1 ring-slate-900/10 group-hover:ring-brand-vivid'}" />
         <span class="min-w-0">
-          <span class="line-clamp-2 font-fibra text-sm leading-tight ${sel ? 'font-extrabold text-brand-deep' : 'font-bold text-slate-700 group-hover:text-brand-deep'}">${escapeHtml(a.nome)}</span>
-          <span class="mt-0.5 block truncate text-[11px] ${sel ? 'text-brand-deep/70' : 'text-slate-400'}">${formatosCurtos(a)}</span>
+          <span class="line-clamp-2 font-fibra text-sm leading-tight ${sel ? 'font-extrabold text-brand-deep' : `font-bold ${fora ? 'text-slate-400' : 'text-slate-700'} group-hover:text-brand-deep`}">${escapeHtml(a.nome)}</span>
+          <span class="mt-0.5 block truncate text-[11px] ${fora ? 'font-semibold text-amber-600' : sel ? 'text-brand-deep/70' : 'text-slate-400'}">${fora ? 'Fora deste mês' : formatosCurtos(a)}</span>
         </span>
       </button>
     </li>`;
@@ -851,6 +889,16 @@ export function renderLazerStep(container) {
   // Edição de campos (delegada: o formulário é remontado ao trocar de atração)
   raiz.addEventListener('input', (e) => {
     const el = e.target;
+    if ('noMes' in el.dataset) {
+      const fora = new Set(prog.foraDoMes || []);
+      if (el.checked) fora.delete(atracaoId);
+      else fora.add(atracaoId);
+      prog.foraDoMes = [...fora];
+      montarAtracoes();
+      alterou({ refazerForm: true });
+      raiz.querySelector('[data-no-mes]')?.focus();
+      return;
+    }
     if (!el.dataset.path) return;
     const v = el.type === 'checkbox' ? el.checked : 'num' in el.dataset ? Number(el.value) : el.value;
     if (el.dataset.path.startsWith('cine.enquadramento') && !prog.cine.enquadramento) {

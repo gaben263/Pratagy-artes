@@ -11,7 +11,7 @@
 // `vivo` guarda a peça a desenhar; `thumb` fica vazio e a miniatura é desenhada
 // depois (miniaturaViva).
 
-import { ATRACOES, PAGINAS_INFANTIL, recursos, desenhar } from './pecas.js';
+import { ATRACOES, PAGINAS_INFANTIL, recursos, desenhar, noMes } from './pecas.js';
 import { imagem } from './kit.js';
 import { carregar, temRascunho, prepararProgramacao } from './dados.js';
 import { CHAVE_NUVEM } from './nuvem.js';
@@ -46,6 +46,7 @@ export async function programacaoDoMes() {
 export function itensVivos(prog) {
   const itens = [];
   for (const a of ATRACOES) {
+    if (!noMes(prog, a.id)) continue; // a equipe marcou que não acontece neste mês
     for (const fmt of a.formatos) {
       for (let pag = 0; pag < (fmt.paginas || 1); pag++) {
         const nome = fmt.paginas ? `${a.nome} (${PAGINAS_INFANTIL[pag].toLowerCase()})` : a.nome;
