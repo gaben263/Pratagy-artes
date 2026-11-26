@@ -100,6 +100,27 @@ export const FORMATOS_BF = [
     ],
   },
   {
+    // Versão dourada do Meta Batida (VISUALIZAÇÃO/3. Gold Version). Não há
+    // referência "Com texto": as posições são o centro das áreas medidas na
+    // arte, e as cores seguem o fundo dourado (título escuro na pílula, nome
+    // dourado na tarja preta).
+    ...BASE,
+    id: 'meta-batida-dourado',
+    nome: 'Meta Batida Dourado',
+    descricao: 'Meta batida na versão dourada (meta, super ou mega meta)',
+    imagem: `${PASTA}/meta-batida-dourado.png`,
+    slots: ['vendedor'],
+    comNivel: true,
+    // Círculo branco x 260–829 · y 401–967.
+    fotos: [foto('vendedor', 'meta-batida-dourado-mascara-1.png', { x: 258, y: 399, cx: 544.5, cy: 684, d: 566 })],
+    textos: [
+      // Pílula dourada x ~135–940 · y 972–1163; a parte visível acima da tarja vai até 1146.
+      { fonte: 'nivel', cx: 538, cy: 1059, corpo: 84, piso: 50, larguraMax: 680, cor: COR.tira },
+      // Tarja preta x 280–792 · y 1147–1241.
+      { fonte: 'nome', slot: 'vendedor', cx: 536, cy: 1194, corpo: 58, piso: 36, larguraMax: 450, cor: '#F2C75C' },
+    ],
+  },
+  {
     ...BASE,
     id: 'meta-com-ajuda',
     nome: 'Meta com Ajuda',
