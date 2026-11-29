@@ -84,6 +84,26 @@ export const FORMATOS_BF = [
     ],
   },
   {
+    // Já Vendi na arte dourada do Meta Batida Dourado (mesma arte e máscara).
+    // A pílula leva "JÁ VENDI" pequeno em cima e a conquista embaixo, no lugar
+    // da tira branca + pílula da versão vermelha; o nome vai na tarja preta.
+    ...BASE,
+    id: 'ja-vendi-dourado',
+    nome: 'Já Vendi Dourado',
+    descricao: 'Valor já vendido na versão dourada (50K a 2MI)',
+    imagem: `${PASTA}/meta-batida-dourado.png`,
+    slots: ['vendedor'],
+    comConquista: true,
+    fotos: [foto('vendedor', 'meta-batida-dourado-mascara-1.png', { x: 258, y: 399, cx: 544.5, cy: 684, d: 566 })],
+    textos: [
+      // Pílula dourada x ~135–940 · y 972–1146 visível.
+      { fixo: 'JÁ VENDI', cx: 538, cy: 1018, corpo: 40, cor: COR.tira },
+      { fonte: 'conquista', cx: 538, cy: 1090, corpo: 96, piso: 70, larguraMax: 640, cor: COR.tira },
+      // Tarja preta x 280–792 · y 1147–1241.
+      { fonte: 'nome', slot: 'vendedor', cx: 536, cy: 1194, corpo: 58, piso: 36, larguraMax: 450, cor: '#F2C75C' },
+    ],
+  },
+  {
     ...BASE,
     id: 'meta-batida',
     nome: 'Meta Batida',
