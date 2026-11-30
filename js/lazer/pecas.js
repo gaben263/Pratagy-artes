@@ -82,22 +82,22 @@ function seloInfantil(ctx, R, { selo: [sx0, sy0, sx1, sy1], passagens, logo }) {
 }
 
 /** Linha de ícones + textos centrada em cx; ícones centrados na altura das maiúsculas. */
-function linhaIcones(ctx, cx, capMid, itens, size, cor, gi, gg, { key = 'bold', track = -40, rel, campo } = {}) {
-  let larg = itens.map(([ic, t]) => ic.naturalWidth + gi + medir(ctx, t, key, size, track));
+function linhaIcones(ctx, cx, capMid, itens, size, cor, gi, gg, { key = 'bold', track = -40, rel, campo, ps = false } = {}) {
+  let larg = itens.map(([ic, t]) => ic.naturalWidth + gi + medir(ctx, t, key, size, track, ps));
   let total = larg.reduce((a, b) => a + b, 0) + gg * (itens.length - 1);
   const maxw = ctx.canvas.width * 0.9;
   if (total > maxw) {
     const k = maxw / total;
     rel?.reducoes.push({ campo, texto: itens.map((i) => i[1]).join(' · '), fator: k });
     size *= k;
-    larg = itens.map(([ic, t]) => ic.naturalWidth + gi + medir(ctx, t, key, size, track));
+    larg = itens.map(([ic, t]) => ic.naturalWidth + gi + medir(ctx, t, key, size, track, ps));
     total = larg.reduce((a, b) => a + b, 0) + gg * (itens.length - 1);
   }
   let x = cx - total / 2;
   const base = capMid + cap(ctx, key, size) / 2;
   itens.forEach(([ic, t], i) => {
     ctx.drawImage(ic, x, capMid - ic.naturalHeight / 2);
-    texto(ctx, x + ic.naturalWidth + gi, base, t, key, size, cor, { track });
+    texto(ctx, x + ic.naturalWidth + gi, base, t, key, size, cor, { track, ps });
     x += larg[i] + gg;
   });
 }
@@ -517,6 +517,34 @@ function magica(c) {
   };
 }
 
+/**
+ * Papai Noel no Pratagy (sessão de fotos): título e Papai Noel no fundo; chamada
+ * em até duas linhas equilibradas; calendário + datas e relógio + horário lado a
+ * lado; pino + local embaixo. Corpos, tracking e posições das camadas do PSD
+ * (`cxc`: a chamada é centrada no ponto da camada, que na TV não é o meio exato).
+ */
+function papainoel(c) {
+  return (ctx, d, R, rel) => {
+    const g = d.papainoel || {};
+    const ch = (g.chamada || '').trim();
+    if (ch) {
+      // sempre em duas linhas quando dá, como no PSD (cabe numa só, mas fica comprida)
+      const linhas = duasLinhasEquilibradas(ctx, ch, 'bold', c.fc, -20, c.maxw * 0.6, true);
+      const f = Math.min(...linhas.map((t) => caber(ctx, rel, t, 'bold', c.fc, c.maxw, -20, 'Chamada', true)));
+      // 1 linha: no meio do espaço das duas
+      const b0 = linhas.length === 2 ? c.cb : c.cb + 0.6 * c.fc;
+      linhas.forEach((t, i) => texto(ctx, c.cxc, b0 + i * 1.2 * c.fc, t, 'bold', f, COR.deep, { track: -20, align: 'c', ps: true }));
+    }
+    const quando = (g.quando || '').trim();
+    const hora = (g.hora || '').trim();
+    const local = (g.local || '').trim();
+    const meio = (b) => b - cap(ctx, 'bold', c.f) / 2;
+    const l1 = [quando && [R.ic.calendario, quando], hora && [R.ic.relogio, hora]].filter(Boolean);
+    if (l1.length) linhaIcones(ctx, c.cx, meio(c.b1), l1, c.f, COR.deep, c.gi, c.gg, { rel, campo: 'Datas e horário', ps: true });
+    if (local) linhaIcones(ctx, c.cx, meio(c.b2), [[R.ic.pin, local]], c.f, COR.deep, c.gp, 0, { rel, campo: 'Local', ps: true });
+  };
+}
+
 function samba(c) {
   return (ctx, d, R, rel) => {
     const ic = R.ic;
@@ -645,13 +673,13 @@ function tingir(img, cor) {
 }
 
 /** Até duas linhas, cortando na palavra que deixa as duas mais parecidas. */
-function duasLinhasEquilibradas(ctx, t, key, size, track, maxw) {
-  if (medir(ctx, t, key, size, track) <= maxw) return [t];
+function duasLinhasEquilibradas(ctx, t, key, size, track, maxw, ps = false) {
+  if (medir(ctx, t, key, size, track, ps) <= maxw) return [t];
   const p = t.split(/\s+/).filter(Boolean);
   let melhor = [t], larg = Infinity;
   for (let i = 1; i < p.length; i++) {
     const a = p.slice(0, i).join(' '), b = p.slice(i).join(' ');
-    const w = Math.max(medir(ctx, a, key, size, track), medir(ctx, b, key, size, track));
+    const w = Math.max(medir(ctx, a, key, size, track, ps), medir(ctx, b, key, size, track, ps));
     if (w < larg) { larg = w; melhor = [a, b]; }
   }
   return melhor;
@@ -987,6 +1015,15 @@ export const ATRACOES = [
     formatos: [
       F(A4, 'xuxa-a4', xuxa({ centro: 2175, a: 88.3, b: 80.4, gi: 27, gg: 64, dist: 180, cxData: 1240, cxInfo: 1143 }), { icones: icones('xuxa-a4', ['calendario', 'relogio', 'pin']) }),
       F(TVV, 'xuxa-tvv', xuxa({ centro: 1159, a: 45.9, b: 46.3, gi: 13, gg: 36, dist: 104, cxData: 540, cxInfo: 534 }), { icones: icones('xuxa-tvv', ['calendario', 'relogio', 'pin']) }),
+    ],
+  },
+  {
+    id: 'papainoel', nome: 'Papai Noel no Pratagy', resumo: 'Sessão de fotos: datas, horário e local',
+    formatos: [
+      F(A4, 'papainoel-a4', papainoel({ cx: 1240, cxc: 1241, maxw: 2000, fc: 86.8, cb: 1697.9, f: 100.5, b1: 2176, b2: 2453.8, gi: 43, gg: 220, gp: 21 }),
+        { icones: icones('papainoel-a4', ['calendario', 'relogio', 'pin']) }),
+      F(TVV, 'papainoel-tvv', papainoel({ cx: 540, cxc: 547, maxw: 900, fc: 40.1, cb: 984.1, f: 44.9, b1: 1224, b2: 1347.8, gi: 18.5, gg: 98, gp: 8.5 }),
+        { icones: icones('papainoel-tvv', ['calendario', 'relogio', 'pin']) }),
     ],
   },
   {

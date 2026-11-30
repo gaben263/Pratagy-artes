@@ -107,6 +107,12 @@ export const PROGRAMACAO_PUBLICADA = {
 
   xuxa: { quando: 'Sextas 4 e 18 de Dezembro', hora: '20H', local: 'Teatro' },
   magica: { quando: 'Segundas-feiras, dias 07 e 14/12', hora: '20h00', local: 'No Teatro' },
+  papainoel: {
+    chamada: 'Venha tirar fotos com o bom velhinho e levar essa lembrança para casa!',
+    quando: 'Dias 10 e 17/12',
+    hora: 'Início às 17h',
+    local: 'Tablado próx. ao Teatro',
+  },
   samba: { quando: 'Toda quarta-feira', hora: 'às 21h00', local: 'Teatro' },
   nordeste: { quando: 'Toda quinta-feira', hora: 'às 21h00', local: 'Teatro' },
 

@@ -18,6 +18,7 @@ import { baixarRegistrando } from '../../nuvem/downloads.js';
 import { criarSincronia } from '../../lazer/nuvem.js';
 import { ATRACOES, PAGINAS_INFANTIL, SELOS, SELO_PADRAO, seloDoMes, recursos, desenhar, noMes } from '../../lazer/pecas.js';
 import { imagem } from '../../lazer/kit.js';
+import { abrirLoteLazer } from '../lazerLote.js';
 import { carregarFontes, nomeArquivo, baixarBlob, jpg, salvarPeca, infoLazer } from '../../lazer/exportar.js';
 import {
   carregar, salvar, temRascunho, descartarRascunho, DIAS_SEMANA,
@@ -147,6 +148,12 @@ const FORMULARIOS = {
     T('magica.quando', 'Datas', { ph: 'Segundas-feiras, dias 07 e 14/12', dica: 'O texto quebra em duas linhas na vírgula.' }),
     T('magica.hora', 'Horário', { ph: '20h00' }),
     T('magica.local', 'Local', { ph: 'No Teatro' }),
+  ],
+  papainoel: [
+    T('papainoel.chamada', 'Chamada', { ph: 'Venha tirar fotos com o bom velhinho e levar essa lembrança para casa!', dica: 'Opcional. Quebra sozinha em duas linhas equilibradas.' }),
+    T('papainoel.quando', 'Datas', { ph: 'Dias 10 e 17/12' }),
+    T('papainoel.hora', 'Horário', { ph: 'Início às 17h' }),
+    T('papainoel.local', 'Local', { ph: 'Tablado próx. ao Teatro' }),
   ],
   samba: [T('samba.quando', 'Data', { ph: 'Quarta-Feira, 25 de Novembro' }), T('samba.hora', 'Horário', { ph: 'às 21h00' }), T('samba.local', 'Local', { ph: 'Teatro' })],
   nordeste: [
@@ -836,6 +843,10 @@ export function renderLazerStep(container) {
           <p data-status class="mt-1 text-xs font-semibold text-slate-400"></p>
         </div>
         <div class="flex flex-wrap gap-2">
+          <button type="button" data-lote
+            class="inline-flex items-center gap-1.5 rounded-lg bg-brand-blue px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-brand-deep">
+            ${icon('download', { size: 14 })} Baixar várias peças
+          </button>
           <button type="button" data-salvar
             class="inline-flex items-center gap-1.5 rounded-lg border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:border-brand-blue hover:text-brand-deep disabled:cursor-wait disabled:opacity-60">
             ${icon('save', { size: 14 })} Salvar programação
@@ -876,6 +887,9 @@ export function renderLazerStep(container) {
 
   raiz.querySelector('[data-back]').addEventListener('click', goBack);
   raiz.querySelector('[data-salvar]').addEventListener('click', salvarProgramacao);
+  raiz.querySelector('[data-lote]').addEventListener('click', () =>
+    abrirLoteLazer(prog, (id) => miniaturas.get(id) || `assets/lazer/miniaturas/${id}.jpg`)
+  );
   raiz.querySelector('[data-publicada]').addEventListener('click', voltarPublicada);
   // Selo do mês: clique ou setas (padrão de grupo de rádio)
   raiz.querySelector('[data-selo]').addEventListener('keydown', (e) => {

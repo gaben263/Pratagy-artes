@@ -9,7 +9,7 @@ Sistema interno de artes oficiais do Pratagy Beach. Sete módulos:
 | **Hospitalidade** | 8 artes prontas (cartões de hóspede, check-out, QR Code) mais o gerador da carta de boas-vindas manuscrita em A4 |
 | **Acqua Park** | Gera comunicados 1080×1440 px (WhatsApp) sobre fundo azul ou branco |
 | **RH** | Três peças 1080×1440 px: **Atenção** (comunicado só-texto), **Talento do Mês** (foto no polaroid + nome e setor) e **Aniversariantes do Dia** (de 1 a 9 colaboradores com foto circular, distribuídos automaticamente, com a data do aniversário ao lado do setor). Fotos e nomes ficam só em memória — recarregar apaga (LGPD) |
-| **Esportes e Lazer** | Programação mensal de lazer (shows, música ao vivo, piscina, fitness, bingo, cinema, programação infantil de 4 a 6 e de 7 a 12 anos e os eventos do mês: Solstício, Sunset, H3Samba, Festa das Cores, Festa da Espuma, Cine Praia, Circuito Kids, Dance Party), em A4 para impressão e nos formatos de tela (TV vertical e horizontal, stories, feed). O catálogo do mês é desenhado na hora com a programação do editor; peças de tela baixam só a imagem, as A4 também em PDF |
+| **Esportes e Lazer** | Programação mensal de lazer (shows, música ao vivo, piscina, fitness, bingo, cinema, programação infantil de 4 a 6 e de 7 a 12 anos e os eventos do mês: Solstício, Sunset, H3Samba, Festa das Cores, Festa da Espuma, Cine Praia, Circuito Kids, Dance Party, Papai Noel no Pratagy), em A4 para impressão e nos formatos de tela (TV vertical e horizontal, stories, feed). O catálogo do mês é desenhado na hora com a programação do editor; peças de tela baixam só a imagem, as A4 também em PDF |
 | **Black Friday** | Seis cards 1080×1440 px de comemoração de vendedor da campanha 2026: **Já Vendi** (vendedor + conquista de 50K a 2MI), **Já Vendi Dourado** (o mesmo na arte dourada), **Meta Batida**, **Meta Batida Dourado** (a mesma comemoração na arte dourada), **Meta com Ajuda** (vendedor + o colega que ajudou) e **Top 3**. Meta Batida, Meta Batida Dourado e Meta com Ajuda têm o nível da meta: "META BATIDA!", "SUPER META BATIDA!" ou "MEGA META BATIDA!". Vendedor escolhido num seletor com foto; a foto já vem enquadrada no rosto. E o **Botton** (6,5 cm, para impressão): foto do colaborador na moldura de lâmpadas + nome livre numa pílula dourada, um arquivo por botton ou vários colaboradores na mesma folha A4. E o **Retrato** (A4): a foto do colaborador na moldura de retratos da campanha, com o nome na pílula dourada |
 
 > Cada setor mostra uma categoria só, definida em `categoriaCatalogo`. `fluxo: 'catalogo'` abre
@@ -138,6 +138,11 @@ Em **Esportes e Lazer › Editar a programação do mês**, qualquer pessoa alte
 atrações e baixa as peças atualizadas (JPG para tela, PDF + JPG para A4). Cada atração é editada uma
 vez e vale para todos os formatos; a Programação Completa junta os Shows Teatrais com as outras
 atividades do mês (em ordem de dia e horário, sem repetir atração).
+
+"Baixar várias peças" (`js/ui/lazerLote.js`) baixa todas as peças do mês de uma vez ou só as
+escolhidas, filtrando também por formato (e, se pedido, com o PDF das A4). Vem um ZIP com uma
+pasta por formato; peça com texto grande demais fica de fora e é avisada no fim. O JSZip é carregado
+do cdnjs só na hora do download em lote.
 
 - `js/lazer/dados.js`: a programação publicada, em campos. As edições ficam salvas no navegador
   (localStorage) e na planilha (aba Lazer, via `js/lazer/nuvem.js`), que as leva aos outros

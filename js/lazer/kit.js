@@ -24,17 +24,19 @@ function fonte(key, size) {
   return `${PESO[key]} ${size}px "Fibra One"`;
 }
 
-function aplicar(ctx, key, size, track) {
+// `ps`: espaçamento do Photoshop (o tracking vale também para o espaço, sem
+// espaço extra), para peças que reproduzem o texto do PSD tal como está.
+function aplicar(ctx, key, size, track, ps = false) {
   ctx.font = fonte(key, size);
   // Tracking negativo não encosta palavras: o espaço recebe o tracking de volta.
   ctx.letterSpacing = `${(track * size) / 1000}px`;
-  ctx.wordSpacing = `${WORD_SPACE * size - (track * size) / 1000}px`;
+  ctx.wordSpacing = ps ? '0px' : `${WORD_SPACE * size - (track * size) / 1000}px`;
 }
 
-export function medir(ctx, texto, key, size, track = 0) {
+export function medir(ctx, texto, key, size, track = 0, ps = false) {
   if (!texto) return 0;
   ctx.save();
-  aplicar(ctx, key, size, track);
+  aplicar(ctx, key, size, track, ps);
   const w = ctx.measureText(texto).width - (track * size) / 1000;
   ctx.restore();
   return w;
@@ -55,12 +57,12 @@ export function cap(ctx, key, size) {
 export const limparCacheCap = () => capCache.clear();
 
 /** Escreve com a linha de base em y. align: 'l' | 'c' | 'r'. Devolve a largura. */
-export function texto(ctx, x, y, t, key, size, cor, { track = 0, align = 'l' } = {}) {
+export function texto(ctx, x, y, t, key, size, cor, { track = 0, align = 'l', ps = false } = {}) {
   if (!t) return 0;
-  const w = medir(ctx, t, key, size, track);
+  const w = medir(ctx, t, key, size, track, ps);
   const x0 = align === 'c' ? x - w / 2 : align === 'r' ? x - w : x;
   ctx.save();
-  aplicar(ctx, key, size, track);
+  aplicar(ctx, key, size, track, ps);
   ctx.fillStyle = cor;
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
@@ -78,8 +80,8 @@ export function novoRelatorio() {
   return { reducoes: [] };
 }
 
-export function caber(ctx, rel, t, key, size, maxw, track = 0, campo = '') {
-  const w = medir(ctx, t, key, size, track);
+export function caber(ctx, rel, t, key, size, maxw, track = 0, campo = '', ps = false) {
+  const w = medir(ctx, t, key, size, track, ps);
   if (w <= maxw || !w) return size;
   const k = maxw / w;
   if (rel) rel.reducoes.push({ campo, texto: t, fator: k });

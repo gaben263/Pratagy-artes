@@ -2082,6 +2082,31 @@ programação publicada, sem erro de encaixe; catálogo de dezembro com 24 artes
 Fitness/Step; editor: campo do Solstício redesenhando a prévia, chave dentro/fora do mês refletida no
 menu, 390 px sem rolagem lateral; nenhum erro de JS nem 404 de asset. Miniaturas do menu refeitas.
 
+### 3.45 Lazer: baixar várias peças de uma vez e Papai Noel no Pratagy
+
+**Download em lote.** Pedido: baixar todas as peças da programação de uma vez ou escolher quais.
+O editor ganhou o botão "Baixar várias peças" (`js/ui/lazerLote.js`): uma janela com todas as
+peças (as do mês já marcadas; atalhos Todas / Só as do mês / Nenhuma), os formatos como filtro
+(A4, TV vertical, TV horizontal, Feed, Stories) e a opção de incluir o PDF das A4. As peças são
+desenhadas uma a uma com a programação em edição e vão num ZIP só, uma pasta por formato. ZIP e
+não downloads soltos: com 60 arquivos o navegador bloqueia a rajada. JSZip 3.10.1 do cdnjs, carregado
+só quando há mais de um arquivo; um arquivo só baixa direto. Peça com erro de encaixe não trava o
+lote: fica de fora e é listada no aviso final. O download registra um item na aba Downloads (tipo
+ZIP, quantidade = arquivos). Teste: as 20 peças de dezembro, 61 arquivos, em ~9 s.
+
+**Papai Noel no Pratagy** (sessão de fotos; A4 e TV vertical), dos PSDs "Sessão de fotos Papai
+Noel". Título e Papai Noel ficam no fundo; editáveis são chamada, datas, horário e local
+(`d.papainoel`). Fundo híbrido: PNG oficial, e só a área do texto (mais 6 px) vem do PSD composto
+sem os grupos "Texto", "Data e hora" e "Local" (o composto completo difere do PNG em 0,4 nível
+médio). Ícones das próprias camadas vetoriais (`papainoel-a4|tvv-calendario|relogio|pin.png`).
+Fibra One Bold, `#004F9F`, corpos, tracking (−20 na chamada, −40 nas informações) e linhas de base
+do PSD. Para bater com o Photoshop, o texto dessa peça usa `ps: true` no kit: o tracking vale também
+para o espaço e não há o espaço extra entre palavras das outras peças (as demais não mudam; as
+miniaturas refeitas saíram idênticas). Na TV a chamada é centrada em x 547, onde está a camada.
+Conferido contra o PNG: contornos do texto a 3–7 px do original nos dois formatos.
+As informações não estão no Word de dezembro: ficaram as da arte (dias 10 e 17/12, início às 17h,
+tablado próximo ao Teatro). Catálogo de dezembro: 25 artes.
+
 ---
 
 ## 4. Bugs que eu mesmo introduzi
