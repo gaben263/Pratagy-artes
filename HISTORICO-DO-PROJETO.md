@@ -2123,6 +2123,19 @@ o bloco antigo ficava baixo na faixa nova (617–1545), e chamada, datas e local
 (`cb` 910,1, `b1` 1150, `b2` 1273,8), centrados como no A4. Campos do editor e ícones iguais.
 Renderizado nos dois formatos sem erro de encaixe; miniatura do menu refeita (só ela mudou).
 
+### 3.47 Lazer: templates novos de Shows Teatrais e Música ao Vivo
+
+**Pedido.** O Marketing mandou templates novos (A4 e TV vertical) das duas peças; trocar no
+sistema e publicar.
+
+**O que mudou na arte.** Só a foto do topo: crianças num palco de teatro no Teatral e show com
+público no Música ao Vivo. O resto do fundo é idêntico ao anterior (diferença só de ruído JPEG) e as
+camadas de texto ocultas nos PSDs estão nas mesmas posições, então as medidas em `pecas.js` não
+mudaram. `fundos/teatral-a4|tvv.jpg` e `fundos/musica-a4|tvv.jpg` vêm da imagem mesclada gravada no
+PSD (sem a perda do JPG exportado). A TV horizontal (`-tvh`) não veio no pacote e continua com a
+foto antiga. Renderizado nos seis formatos sem erro de encaixe; miniaturas do menu refeitas (só
+essas duas mudaram).
+
 ---
 
 ## 4. Bugs que eu mesmo introduzi
