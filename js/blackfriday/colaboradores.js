@@ -75,7 +75,7 @@ export const COLABORADORES_BOTTON = [
   c('marcos-rocha', 'Marcos Rocha', { zoom: 1.455, cx: 0.5655, cy: 0.4784 }),
   // Nome composto: a sugestão é o nome inteiro, não só "Maria".
   c('maria-clara', 'Maria Clara', { zoom: 1.044, cx: 0.4511, cy: 0.4071 }, 'Maria Clara'),
-  c('maria-elizabete', 'Maria Elizabete', { zoom: 1.089, cx: 0.526, cy: 0.4906 }),
+  c('maria-elizabete', 'Maria Elizabete', { zoom: 1.531, cx: 0.4833, cy: 0.4813 }),
   c('mario-guedes', 'Mario Guedes', { zoom: 1.461, cx: 0.52, cy: 0.5439 }),
   c('mario-silva', 'Mario Silva', { zoom: 1.182, cx: 0.4625, cy: 0.3755 }),
   c('mayrla-leite', 'Mayrla Leite', { zoom: 1.161, cx: 0.4965, cy: 0.3977 }),
@@ -153,7 +153,7 @@ const RETRATO = {
   'manuela-falibene': { zoom: 1, cx: 0.5567, cy: 0.7148 },
   'marcos-rocha': { zoom: 1.086, cx: 0.5672, cy: 0.5409 },
   'maria-clara': { zoom: 1, cx: 0.4511, cy: 0.4967 },
-  'maria-elizabete': { zoom: 1, cx: 0.5244, cy: 0.5767 },
+  'maria-elizabete': { zoom: 1.139, cx: 0.4833, cy: 0.5425 },
   'mario-guedes': { zoom: 1.109, cx: 0.5185, cy: 0.6053 },
   'mario-silva': { zoom: 1, cx: 0.46, cy: 0.4623 },
   'mayrla-leite': { zoom: 1, cx: 0.4963, cy: 0.4753 },
