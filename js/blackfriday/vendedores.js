@@ -52,7 +52,7 @@ export const VENDEDORES = [
   v('macielle-cristovao', 'Macielle Cristovão', { zoom: 1.753, cx: 0.466, cy: 0.4122 }),
   v('maira-biasucci', 'Maira Biasucci', { zoom: 1.466, cx: 0.5013, cy: 0.341 }),
   v('manuela-falibene', 'Manuela Falibene', { zoom: 1, cx: 0.5, cy: 0.5468 }),
-  v('maria-elizabete', 'Maria Elizabete', { zoom: 1.012, cx: 0.5059, cy: 0.4458 }),
+  v('maria-elizabete', 'Maria Elizabete', { zoom: 1.432, cx: 0.4833, cy: 0.4492 }),
   v('mario-silva', 'Mario Silva', { zoom: 1.114, cx: 0.4573, cy: 0.3366 }),
   v('nayara-nataly', 'Nayara Nataly', { zoom: 1.613, cx: 0.455, cy: 0.3481 }),
   v('patrik-dos-santos', 'Patrik dos Santos', { zoom: 1.182, cx: 0.5055, cy: 0.4381 }),
