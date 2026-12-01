@@ -79,6 +79,16 @@ export async function exportCatalogPNG({ arquivo }, nomeArquivo) {
   triggerDownload(blob, `${slugify(nomeArquivo)}.${extensaoDe(arquivo)}`);
 }
 
+/** Arquivo original de um item do catálogo, para o download em lote. */
+export async function catalogArquivo({ arquivo }, nomeArquivo) {
+  return { nome: `${slugify(nomeArquivo)}.${extensaoDe(arquivo)}`, blob: await fetchBlob(arquivo) };
+}
+
+/** PDF de um item do catálogo, para o download em lote. */
+export async function catalogPDF(item, nomeArquivo) {
+  return { nome: `${slugify(nomeArquivo)}.pdf`, blob: (await montarCatalogPDF(item)).output('blob') };
+}
+
 /**
  * Gera o PDF de um item do catálogo a partir do PNG estático.
  *
@@ -88,7 +98,11 @@ export async function exportCatalogPNG({ arquivo }, nomeArquivo) {
  * Canvas estoura o limite de memória do navegador. Se o jsPDF recusar o PNG,
  * tentamos o caminho por Canvas como alternativa.
  */
-export async function exportCatalogPDF({ arquivo, mmLargura, mmAltura }, nomeArquivo) {
+export async function exportCatalogPDF(item, nomeArquivo) {
+  (await montarCatalogPDF(item)).save(`${slugify(nomeArquivo)}.pdf`);
+}
+
+async function montarCatalogPDF({ arquivo, mmLargura, mmAltura }) {
   const { jsPDF } = window.jspdf;
   const orientation = mmLargura >= mmAltura ? 'landscape' : 'portrait';
   const pdf = new jsPDF({ orientation, unit: 'mm', format: [mmLargura, mmAltura] });
@@ -113,5 +127,5 @@ export async function exportCatalogPDF({ arquivo, mmLargura, mmAltura }, nomeArq
     pdf.addImage(canvas.toDataURL('image/png', 1.0), 'PNG', 0, 0, mmLargura, mmAltura, undefined, 'FAST');
   }
 
-  pdf.save(`${slugify(nomeArquivo)}.pdf`);
+  return pdf;
 }

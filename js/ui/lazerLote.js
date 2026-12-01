@@ -16,29 +16,8 @@ import { comemorar } from './confetti.js';
 import { baixarRegistrando } from '../nuvem/downloads.js';
 import { ATRACOES, PAGINAS_INFANTIL, recursos, desenhar, noMes } from '../lazer/pecas.js';
 import { imagem } from '../lazer/kit.js';
-import { carregarFontes, nomeArquivo, baixarBlob, jpg } from '../lazer/exportar.js';
-
-const JSZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
-let jszipPronto = null;
-
-/** JSZip só é carregado quando alguém baixa em lote. */
-function carregarJSZip() {
-  if (window.JSZip) return Promise.resolve(window.JSZip);
-  if (!jszipPronto) {
-    jszipPronto = new Promise((ok, erro) => {
-      const s = document.createElement('script');
-      s.src = JSZIP;
-      s.onload = () => (window.JSZip ? ok(window.JSZip) : erro(new Error('ZIP indisponível')));
-      s.onerror = () => {
-        jszipPronto = null;
-        s.remove();
-        erro(new Error('Não foi possível preparar o ZIP. Verifique a internet e tente de novo.'));
-      };
-      document.head.appendChild(s);
-    });
-  }
-  return jszipPronto;
-}
+import { carregarFontes, nomeArquivo, jpg } from '../lazer/exportar.js';
+import { carregarJSZip, baixarArquivos } from './zip.js';
 
 const GRUPOS = [
   { id: 'programacao', nome: 'Programações' },
@@ -228,7 +207,7 @@ async function gerar(prog, tarefas, comPdf, btn) {
   const pulados = [];
   let n = 0;
   try {
-    const [JSZip] = await Promise.all([total > 1 ? carregarJSZip() : null, carregarFontes()]);
+    await Promise.all([total > 1 ? carregarJSZip() : null, carregarFontes()]);
     for (const [a, fmt, p] of tarefas) {
       const rel = desenhar(off, fmt, prog, await recursos(fmt, prog, imagem), p);
       const vaiPdf = comPdf && fmt.uso === 'impressao';
@@ -264,13 +243,8 @@ async function gerar(prog, tarefas, comPdf, btn) {
       conteudo: `Programação de ${prog.mes}`,
     };
     await baixarRegistrando(info, async () => {
-      if (arquivos.length === 1) return baixarBlob(arquivos[0].blob, arquivos[0].nome);
-      btn.innerHTML = `${icon('spinner', { size: 16, className: 'spinner' })} Montando o ZIP…`;
-      const zip = new JSZip();
-      for (const f of arquivos) zip.folder(f.pasta).file(f.nome, f.blob);
-      // JPG e PDF já vêm comprimidos: guardar sem recomprimir é bem mais rápido
-      const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
-      baixarBlob(blob, `${slugify(`programacao lazer ${prog.mes}`)}.zip`);
+      if (arquivos.length > 1) btn.innerHTML = `${icon('spinner', { size: 16, className: 'spinner' })} Montando o ZIP…`;
+      await baixarArquivos(arquivos, slugify(`programacao lazer ${prog.mes}`));
     });
 
     if (pulados.length) {

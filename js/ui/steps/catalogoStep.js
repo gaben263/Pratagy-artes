@@ -29,8 +29,31 @@ import { openModal, showToast, emptyState } from '../common.js';
 import { exportCatalogPNG, exportCatalogPDF } from '../../canvas/export.js';
 import { comemorar } from '../confetti.js';
 import { baixarRegistrando } from '../../nuvem/downloads.js';
+import { baixarLote, contarArquivos } from '../catalogoLote.js';
 
 let termo = '';
+
+// ------------------------------------------------- Baixar várias de uma vez
+// "Selecionar" põe a grade em modo de seleção: o clique no card marca a arte
+// em vez de abrir o modal, e uma barra presa ao pé da tela mostra o que vai ser
+// baixado. "Baixar todas" baixa direto o que a busca mostra. A seleção guarda o
+// grupo (a arte com todos os formatos) e sobrevive à busca; os formatos
+// desmarcados na barra ficam de fora. "Baixar todas" leva só as imagens: o PDF
+// de impressão é uma opção visível da barra de seleção, não um ajuste escondido.
+// Mudar de setor ou de mês limpa a seleção.
+let selecionando = false;
+const selecao = new Set(); // ids de grupo
+const formatosFora = new Set();
+let comPdf = false;
+let gerandoLote = false;
+let todosGrupos = []; // do setor/mês inteiro
+let gruposVisiveis = []; // os da busca atual
+
+function sairDaSelecao() {
+  selecionando = false;
+  selecao.clear();
+  formatosFora.clear();
+}
 
 // ------------------------------------------------------- Lazer: mês do catálogo
 // O Lazer tem dois tipos de mês: o das artes fixas (arquivos aprovados, até o fim
@@ -194,12 +217,23 @@ function listaFormatos(itens) {
 function cardGrupo(grupo) {
   const capa = grupo.itens.find((i) => i.altura >= i.largura) || grupo.itens[0];
   const varios = grupo.itens.length > 1;
+  // Em modo de seleção o card vira um botão de alternância (aria-pressed): a
+  // caixinha no canto e a borda escura mostram o que está marcado.
+  const marca = selecionando
+    ? `<span aria-hidden="true"
+         class="absolute left-2 top-2 inline-flex h-6 w-6 items-center justify-center rounded-md border-2 border-slate-300 bg-white text-transparent shadow-sm transition-colors
+           group-hover:border-brand-blue group-aria-pressed:border-brand-deep group-aria-pressed:bg-brand-deep group-aria-pressed:text-white">
+         ${icon('check', { size: 15 })}
+       </span>`
+    : '';
   return `
-    <button type="button" data-grupo="${escapeHtml(grupo.id)}"
+    <button type="button" data-grupo="${escapeHtml(grupo.id)}" ${selecionando ? `aria-pressed="${selecao.has(grupo.id)}"` : ''}
       class="group flex flex-col overflow-hidden rounded-2xl border-2 border-slate-200 bg-white text-left shadow-sm transition-all duration-150
         hover:-translate-y-0.5 hover:border-brand-vivid hover:shadow-md
+        aria-pressed:border-brand-deep aria-pressed:shadow-md aria-pressed:ring-4 aria-pressed:ring-brand-light
         focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue">
-      <div class="flex h-36 items-center justify-center border-b border-slate-100 bg-slate-50 p-2.5 transition-colors group-hover:bg-brand-light/25">
+      <div class="relative flex h-36 items-center justify-center border-b border-slate-100 bg-slate-50 p-2.5 transition-colors group-hover:bg-brand-light/25 group-aria-pressed:bg-brand-light/40">
+        ${marca}
         ${imgArte(capa, 'max-h-full max-w-full rounded object-contain shadow-sm ring-1 ring-slate-200', {
           alt: `Miniatura da arte ${escapeHtml(grupo.titulo)}`,
           estilo: capa.vivo ? (capa.altura >= capa.largura ? 'height:100%' : 'width:100%') : '',
@@ -532,6 +566,216 @@ function abrirGrupo(grupo, inicial = grupo.itens[0]) {
   });
 }
 
+// ------------------------------------------------------- Lote: barras e ações
+
+const BTN_SECUNDARIO = `inline-flex h-10 items-center gap-1.5 rounded-lg border-2 border-slate-200 bg-white px-3 text-sm font-bold text-slate-600 transition-colors
+  hover:border-brand-blue hover:text-brand-blue disabled:cursor-not-allowed disabled:opacity-50
+  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue`;
+const BTN_PRIMARIO = `inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand-blue px-4 text-sm font-bold text-white transition-colors
+  hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-50
+  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue`;
+
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+/** O que "Baixar todas" leva: com busca, só os formatos encontrados ("tv vertical"). */
+const itensDeTodas = () => gruposVisiveis.flatMap((g) => (termo.trim() ? g.achados : g.itens));
+
+/** Formatos presentes nas artes marcadas, na ordem da grade. */
+const formatosDaSelecao = () => [
+  ...new Set(todosGrupos.filter((g) => selecao.has(g.id)).flatMap((g) => g.itens.map((i) => i.formato)).filter(Boolean)),
+];
+
+/** O que a seleção baixa: as artes marcadas, sem os formatos desmarcados. */
+const itensDaSelecao = () =>
+  todosGrupos.filter((g) => selecao.has(g.id)).flatMap((g) => g.itens.filter((i) => !formatosFora.has(i.formato)));
+
+/** Botões ao lado do contador. */
+function acoesHtml() {
+  if (!gruposVisiveis.length && !selecionando) return '';
+  if (selecionando) {
+    const todasMarcadas = gruposVisiveis.length && gruposVisiveis.every((g) => selecao.has(g.id));
+    return `
+      <button type="button" data-lote="marcar-visiveis" class="${BTN_SECUNDARIO}" ${gruposVisiveis.length ? '' : 'disabled'}>
+        ${todasMarcadas ? 'Desmarcar todas' : termo.trim() ? `Marcar as ${gruposVisiveis.length} encontradas` : 'Marcar todas'}
+      </button>
+      <button type="button" data-lote="cancelar" class="${BTN_SECUNDARIO}">Cancelar</button>`;
+  }
+  const n = gruposVisiveis.length;
+  const arquivos = contarArquivos(itensDeTodas(), false);
+  return `
+    <button type="button" data-lote="selecionar" class="${BTN_SECUNDARIO}">
+      ${icon('checkCircle', { size: 16 })} Selecionar
+    </button>
+    <button type="button" data-lote="todas" class="${BTN_PRIMARIO}" title="${plural(arquivos, 'arquivo', 'arquivos')}${arquivos > 1 ? ' num ZIP' : ''}">
+      ${icon('download', { size: 16 })} ${termo.trim() ? (n === 1 ? 'Baixar a encontrada' : `Baixar as ${n} encontradas`) : `Baixar todas (${n})`}
+    </button>`;
+}
+
+/** Barra presa ao pé da tela no modo de seleção: o que vai, em quais formatos, e o botão. */
+function barraHtml() {
+  if (!selecionando) return '';
+  const marcados = todosGrupos.filter((g) => selecao.has(g.id));
+  const itens = itensDaSelecao();
+  const arquivos = contarArquivos(itens, comPdf);
+  const formatos = formatosDaSelecao();
+  const temImpressao = marcados.some((g) => g.itens.some((i) => i.uso === 'impressao' && !formatosFora.has(i.formato)));
+
+  const pilha = marcados
+    .slice(-4)
+    .map((g) => {
+      const capa = g.itens.find((i) => i.altura >= i.largura) || g.itens[0];
+      return imgArte(capa, 'h-11 w-auto shrink-0 rounded-[4px] bg-white object-cover shadow ring-2 ring-white', {
+        estilo: capa.vivo ? 'height:44px' : `height:44px;aspect-ratio:${capa.largura}/${capa.altura}`,
+      });
+    })
+    .join('');
+
+  const chip = (f) => `
+    <label class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border-2 border-slate-200 px-2.5 text-xs font-bold text-slate-500 transition-colors
+      has-[:checked]:border-brand-deep has-[:checked]:bg-brand-light/40 has-[:checked]:text-brand-deep has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-blue">
+      <input type="checkbox" data-formato-lote="${escapeHtml(f)}" ${formatosFora.has(f) ? '' : 'checked'} class="h-3.5 w-3.5 accent-brand-deep" />
+      ${escapeHtml(f)}
+    </label>`;
+
+  // Fixa no pé da janela (sticky não prende aqui: a página rola dentro de um
+  // contêiner). O espaço vazio antes dela impede que cubra os últimos cards.
+  return `
+    <div aria-hidden="true" class="h-44 sm:h-28"></div>
+    <div class="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-3 sm:px-4 sm:pb-5">
+      <div role="region" aria-label="Artes selecionadas"
+        class="pointer-events-auto mx-auto flex max-w-[calc(72rem-2rem)] flex-wrap items-center gap-x-4 gap-y-3 lg:flex-nowrap rounded-2xl border-2 border-brand-deep/15 bg-white/95 p-3 shadow-2xl shadow-brand-deep/20 backdrop-blur sm:px-4">
+        <div class="flex min-w-0 items-center gap-3">
+          ${
+            marcados.length
+              ? `<span class="flex items-center -space-x-4 pl-1" aria-hidden="true">${pilha}</span>`
+              : `<span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400" aria-hidden="true">${icon('checkCircle', { size: 20 })}</span>`
+          }
+          <p class="min-w-0 leading-tight" aria-live="polite">
+            <span class="block font-fibra font-extrabold text-brand-deep">${
+              marcados.length ? `${plural(marcados.length, 'arte marcada', 'artes marcadas')}` : 'Nenhuma arte marcada'
+            }</span>
+            <span class="block text-xs text-slate-500">${
+              marcados.length
+                ? arquivos
+                  ? arquivos === 1
+                    ? '1 arquivo'
+                    : `${arquivos} arquivos${new Set(itens.map((i) => i.formato || '')).size > 1 ? ', uma pasta por formato' : ' num ZIP'}`
+                  : 'Marque ao menos um formato'
+                : 'Clique nas artes para marcar'
+            }</span>
+          </p>
+        </div>
+        ${
+          formatos.length > 1
+            ? `<fieldset class="flex flex-wrap items-center gap-1.5 lg:shrink-0 lg:flex-nowrap">
+                 <legend class="sr-only">Formatos</legend>
+                 ${formatos.map(chip).join('')}
+               </fieldset>`
+            : ''
+        }
+        ${
+          temImpressao
+            ? `<label class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-600 lg:shrink-0">
+                 <input type="checkbox" data-pdf-lote ${comPdf ? 'checked' : ''} class="h-4 w-4 accent-brand-deep" />
+                 Incluir PDF para impressão
+               </label>`
+            : ''
+        }
+        <div class="ml-auto flex shrink-0 gap-2">
+          <button type="button" data-lote="baixar" class="${BTN_PRIMARIO}" ${arquivos ? '' : 'disabled'}>
+            ${icon('download', { size: 16 })} ${arquivos > 1 ? `Baixar ${arquivos} arquivos` : 'Baixar'}
+          </button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function pintarLote(container) {
+  const acoes = container.querySelector('[data-acoes-lote]');
+  const barra = container.querySelector('[data-barra-lote]');
+  if (gerandoLote) return; // o botão em andamento mostra o progresso
+  if (acoes) acoes.innerHTML = acoesHtml();
+  if (barra) {
+    barra.innerHTML = barraHtml();
+    preencherMiniaturas(barra);
+  }
+  container.querySelectorAll('[data-grade] [data-grupo]').forEach((b) => {
+    if (selecionando) b.setAttribute('aria-pressed', String(selecao.has(b.dataset.grupo)));
+  });
+}
+
+/** Gera e baixa; `btn` mostra o progresso. */
+async function executarLote(container, itens, setor, btn, pdf) {
+  if (!itens.length || gerandoLote) return;
+  gerandoLote = true;
+  container.querySelectorAll('[data-lote], [data-formato-lote], [data-pdf-lote], [data-busca], [data-mes]').forEach((el) => (el.disabled = true));
+  const mostrar = (feitos, total, fase) => {
+    btn.innerHTML = `${icon('spinner', { size: 16, className: 'spinner' })} ${
+      fase === 'zip' ? 'Montando o ZIP…' : total > 1 ? `Preparando ${feitos} de ${total}…` : 'Preparando…'
+    }`;
+  };
+  try {
+    const prog = itens.some((i) => i.vivo) ? (await carregarVivo()).prog : null;
+    const { baixados, pulados } = await baixarLote({ itens, comPdf: pdf, prog, setor, progresso: mostrar });
+    if (!baixados) {
+      showToast(`Nenhum arquivo pôde ser gerado (${pulados.join('; ')}). Tente de novo ou fale com o Marketing.`, { type: 'error', duration: 8000 });
+      return;
+    }
+    const msg = plural(baixados, 'arquivo baixado', 'arquivos baixados');
+    if (pulados.length) {
+      showToast(`${msg}. Ficaram de fora: ${pulados.join('; ')}.`, { type: 'info', duration: 9000 });
+    } else {
+      showToast(`${msg}.`, { type: 'success' });
+    }
+    comemorar();
+    sairDaSelecao();
+  } catch (err) {
+    console.error(err);
+    showToast(err.message || 'Não foi possível baixar as artes. Verifique a conexão e tente de novo.', { type: 'error' });
+  } finally {
+    gerandoLote = false;
+    container.querySelectorAll('[data-busca], [data-mes]').forEach((el) => (el.disabled = false));
+    if (document.body.contains(container)) atualizarGrade(container, container.dataset.categoria);
+  }
+}
+
+function ligarLote(container, setor) {
+  const raiz = container.querySelector('[data-catalogo-root]');
+  raiz.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-lote]');
+    if (!b || gerandoLote) return;
+    const acao = b.dataset.lote;
+    if (acao === 'selecionar') {
+      selecionando = true;
+      atualizarGrade(container, container.dataset.categoria).then(() => container.querySelector('[data-grade] [data-grupo]')?.focus());
+    } else if (acao === 'cancelar') {
+      sairDaSelecao();
+      atualizarGrade(container, container.dataset.categoria);
+    } else if (acao === 'marcar-visiveis') {
+      const todas = gruposVisiveis.every((g) => selecao.has(g.id));
+      gruposVisiveis.forEach((g) => (todas ? selecao.delete(g.id) : selecao.add(g.id)));
+      pintarLote(container);
+    } else if (acao === 'todas') {
+      executarLote(container, itensDeTodas(), setor, b, false); // só as imagens; PDF pela seleção
+    } else if (acao === 'baixar') {
+      executarLote(container, itensDaSelecao(), setor, b, comPdf);
+    }
+  });
+  raiz.addEventListener('change', (e) => {
+    const el = e.target;
+    if (el.dataset.formatoLote) {
+      if (el.checked) formatosFora.delete(el.dataset.formatoLote);
+      else formatosFora.add(el.dataset.formatoLote);
+    } else if ('pdfLote' in el.dataset) {
+      comPdf = el.checked;
+    } else return;
+    // a barra é redesenhada: o foco volta para a mesma caixa (teclado)
+    const seletor = el.dataset.formatoLote ? `[data-formato-lote="${CSS.escape(el.dataset.formatoLote)}"]` : '[data-pdf-lote]';
+    pintarLote(container);
+    container.querySelector(seletor)?.focus();
+  });
+}
+
 // --------------------------------------------------------------------- Passo
 
 let pedidoGrade = 0;
@@ -554,16 +798,30 @@ async function atualizarGrade(container, categoria) {
   }
 
   const grupos = gruposDaBusca(categoria, vivos);
+  todosGrupos = agruparCatalogo(vivos || buscarCatalogo('', categoria));
+  gruposVisiveis = grupos;
+  // a seleção só guarda artes que existem neste setor/mês
+  for (const id of [...selecao]) if (!todosGrupos.some((g) => g.id === id)) selecao.delete(id);
   const total = grupos.length;
   grade.innerHTML = gradeHtml(grupos);
   contador.textContent = total === 1 ? '1 arte encontrada' : `${total} artes encontradas`;
 
   grade.querySelectorAll('[data-grupo]').forEach((btn) => {
     const g = grupos.find((x) => x.id === btn.dataset.grupo);
-    // quem buscou "tv vertical" abre já nesse formato
-    btn.addEventListener('click', () => abrirGrupo(g, termo.trim() ? g.achados[0] : g.itens[0]));
+    btn.addEventListener('click', () => {
+      if (gerandoLote) return;
+      if (selecionando) {
+        if (selecao.has(g.id)) selecao.delete(g.id);
+        else selecao.add(g.id);
+        pintarLote(container);
+        return;
+      }
+      // quem buscou "tv vertical" abre já nesse formato
+      abrirGrupo(g, termo.trim() ? g.achados[0] : g.itens[0]);
+    });
   });
   preencherMiniaturas(grade);
+  pintarLote(container);
 }
 
 function esqueletoGrade() {
@@ -648,6 +906,7 @@ export function renderCatalogoStep(container) {
   // A busca não deve vazar de um setor para o outro.
   if (container.dataset.sig !== signature) termo = '';
   container.dataset.sig = signature;
+  sairDaSelecao();
 
   const categoria = setor.categoriaCatalogo || 'todos';
   const lazer = categoria === 'lazer';
@@ -656,6 +915,7 @@ export function renderCatalogoStep(container) {
     const hoje = chaveDe(new Date());
     mesLazer = mesesLazer().find((m) => m.id === hoje)?.id || MES_VIVO;
   }
+  container.dataset.categoria = categoria;
   const gerador = setor.acaoGerador && setor.formatos.length ? setor.acaoGerador : setor.acaoEditor || null;
 
   container.innerHTML = `
@@ -722,17 +982,22 @@ export function renderCatalogoStep(container) {
             placeholder="${PLACEHOLDER_BUSCA[categoria] || PLACEHOLDER_BUSCA.manutencao}"
             class="w-full rounded-xl border-2 border-slate-200 py-3 pl-11 pr-3 text-sm outline-none transition-colors focus:border-brand-blue focus:ring-2 focus:ring-brand-light" />
         </div>
-        <p class="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-          <span data-contador class="font-semibold text-slate-400"></span>
-          ${lazer ? '<span data-origem class="text-slate-400"></span>' : ''}
-        </p>
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p class="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+            <span data-contador class="font-semibold text-slate-400"></span>
+            ${lazer ? '<span data-origem class="text-slate-400"></span>' : ''}
+          </p>
+          <div data-acoes-lote class="flex flex-wrap items-center gap-2"></div>
+        </div>
       </div>
 
       <div data-grade></div>
+      <div data-barra-lote></div>
     </div>
   `;
 
   container.querySelector('[data-back]').addEventListener('click', goBack);
+  ligarLote(container, setor);
 
   container.querySelector('[data-gerador]')?.addEventListener('click', () => {
     if (setor.acaoEditor) {
@@ -758,8 +1023,9 @@ export function renderCatalogoStep(container) {
   // Mês do Lazer: clique ou setas (grupo de rádio)
   const caixaMes = container.querySelector('[data-seletor-mes]');
   const escolherMes = (id) => {
-    if (id === mesLazer) return;
+    if (id === mesLazer || gerandoLote) return;
     mesLazer = id;
+    sairDaSelecao(); // as artes de outro mês são outras
     caixaMes.innerHTML = seletorMes();
     caixaMes.querySelector(`[data-mes="${id}"]`)?.focus();
     container.querySelector('[data-titulo]').textContent = tituloLazer();

@@ -2136,6 +2136,32 @@ PSD (sem a perda do JPG exportado). A TV horizontal (`-tvh`) não veio no pacote
 foto antiga. Renderizado nos seis formatos sem erro de encaixe; miniaturas do menu refeitas (só
 essas duas mudaram).
 
+### 3.48 Catálogo: baixar várias artes de uma vez
+
+**Pedido.** Na tela de artes prontas só dava para baixar uma arte por vez; pedir para escolher
+quais baixar ou baixar todas. (O lote da 3.45 existia só dentro do editor do Lazer.)
+
+**Como ficou.** Vale para todos os setores do catálogo. Ao lado do contador, dois botões:
+- **Baixar todas (N)**: baixa direto o que a grade mostra. Com busca vira "Baixar as N encontradas"
+  e leva só os formatos encontrados ("tv vertical" baixa só as TVs verticais). Leva só as imagens.
+- **Selecionar**: o clique no card passa a marcar (botão de alternância, `aria-pressed`, caixinha no
+  canto); "Marcar todas"/"Desmarcar todas" e "Cancelar" ficam no lugar dos botões. Uma barra fixa no
+  pé da janela mostra miniaturas do que foi marcado, quantas artes e arquivos, os formatos como filtro
+  (só quando há mais de um) e "Incluir PDF para impressão" (só quando há peça de impressão).
+  A seleção guarda a arte inteira e sobrevive à busca; trocar de setor ou de mês limpa.
+
+Um arquivo só baixa direto; mais de um vai num ZIP, com uma pasta por formato quando há mais de um
+(`programacao-lazer-<mes>.zip` no mês do editor, `artes-<setor>.zip` nos demais). Peças do mês do
+editor são desenhadas na hora como no download avulso; arte com erro (arquivo fora do ar, texto
+grande demais) fica de fora e é listada no aviso. Um registro na aba Downloads (tipo ZIP).
+
+**Código.** `js/ui/catalogoLote.js` (gera os arquivos), `js/ui/zip.js` (JSZip e o ZIP, agora
+usado também pelo lote do editor), `catalogArquivo`/`catalogPDF` em `js/canvas/export.js` (as
+mesmas funções do download avulso, devolvendo o arquivo em vez de baixar). A barra é `fixed`, não
+`sticky` (a página rola dentro de um contêiner), com um espaço no fim da grade para não cobrir os
+últimos cards. Testado no Edge: Lazer (3 artes = 8 arquivos; com PDF, 11; "tv vertical" = 25),
+Manutenção (2 artes + PDF; todas = 22), lote do editor igual a antes, 390 px sem rolagem lateral.
+
 ---
 
 ## 4. Bugs que eu mesmo introduzi
