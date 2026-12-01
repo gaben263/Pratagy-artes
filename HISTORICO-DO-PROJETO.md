@@ -2107,6 +2107,22 @@ Conferido contra o PNG: contornos do texto a 3–7 px do original nos dois forma
 As informações não estão no Word de dezembro: ficaram as da arte (dias 10 e 17/12, início às 17h,
 tablado próximo ao Teatro). Catálogo de dezembro: 25 artes.
 
+### 3.46 Lazer: template novo do Papai Noel no Pratagy
+
+**Pedido.** O Marketing atualizou o template da sessão de fotos com o Papai Noel; trocar no sistema
+e publicar.
+
+**O que mudou na arte.** O topo trocou a foto da equipe por uma ilustração (Papai Noel e renas) que
+desce até y 1292 no A4 e 617 na TV. O título "PAPAI NOEL / NO PRATAGY" colidia com ela e saiu da
+arte (grupo "Selo" oculto no A4, apagado na TV); os PNGs novos vêm sem nenhum texto. Por isso o
+fundo deixou de ser híbrido: `fundos/papainoel-a4|tvv.jpg` é o PNG inteiro.
+
+**Posições.** A4: as camadas ocultas de texto continuam onde estavam e o bloco (1629–2498) já fica
+centrado na faixa livre (1292–2839), então nada mudou. TV: o PSD não tem mais as camadas de texto;
+o bloco antigo ficava baixo na faixa nova (617–1545), e chamada, datas e local subiram 74 px
+(`cb` 910,1, `b1` 1150, `b2` 1273,8), centrados como no A4. Campos do editor e ícones iguais.
+Renderizado nos dois formatos sem erro de encaixe; miniatura do menu refeita (só ela mudou).
+
 ---
 
 ## 4. Bugs que eu mesmo introduzi

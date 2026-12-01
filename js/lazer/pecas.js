@@ -1022,7 +1022,7 @@ export const ATRACOES = [
     formatos: [
       F(A4, 'papainoel-a4', papainoel({ cx: 1240, cxc: 1241, maxw: 2000, fc: 86.8, cb: 1697.9, f: 100.5, b1: 2176, b2: 2453.8, gi: 43, gg: 220, gp: 21 }),
         { icones: icones('papainoel-a4', ['calendario', 'relogio', 'pin']) }),
-      F(TVV, 'papainoel-tvv', papainoel({ cx: 540, cxc: 547, maxw: 900, fc: 40.1, cb: 984.1, f: 44.9, b1: 1224, b2: 1347.8, gi: 18.5, gg: 98, gp: 8.5 }),
+      F(TVV, 'papainoel-tvv', papainoel({ cx: 540, cxc: 547, maxw: 900, fc: 40.1, cb: 910.1, f: 44.9, b1: 1150, b2: 1273.8, gi: 18.5, gg: 98, gp: 8.5 }),
         { icones: icones('papainoel-tvv', ['calendario', 'relogio', 'pin']) }),
     ],
   },
