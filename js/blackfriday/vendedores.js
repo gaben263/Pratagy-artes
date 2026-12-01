@@ -55,7 +55,7 @@ export const VENDEDORES = [
   v('maria-elizabete', 'Maria Elizabete', { zoom: 1.432, cx: 0.4833, cy: 0.4492 }),
   v('mario-silva', 'Mario Silva', { zoom: 1.114, cx: 0.4573, cy: 0.3366 }),
   v('nayara-nataly', 'Nayara Nataly', { zoom: 1.613, cx: 0.455, cy: 0.3481 }),
-  v('patrik-dos-santos', 'Patrik dos Santos', { zoom: 1.182, cx: 0.5055, cy: 0.4381 }),
+  v('patrik-dos-santos', 'Patrik dos Santos', { zoom: 1, cx: 0.4333, cy: 0.556 }),
   v('priscilla-felix', 'Priscilla Felix', { zoom: 1.018, cx: 0.5086, cy: 0.3933 }),
   v('rebeca-santos', 'Rebeca Santos', { zoom: 1.5, cx: 0.48, cy: 0.34 }),
   v('renata-lira', 'Renata Lira', { zoom: 1, cx: 0.5, cy: 0.3751 }),
@@ -63,7 +63,9 @@ export const VENDEDORES = [
   v('simone-dos-santos', 'Simone dos Santos', { zoom: 1.415, cx: 0.52, cy: 0.4432 }),
   // Time Acqua Park: mosaico quadrado de quatro fotos, cabe inteiro no círculo.
   v('time-acqua-park', 'Time Acqua Park', { zoom: 1, cx: 0.5, cy: 0.5 }, 'Time Acqua Park'),
-  v('time-b2b', 'Time B2B', { zoom: 1, cx: 0.5, cy: 0.51 }, 'Time B2B'),
+  // Time B2B: foto vertical com o grupo numa faixa no meio; sem zoom, o
+  // quadrado pega a largura toda e ninguém fica de fora.
+  v('time-b2b', 'Time B2B', { zoom: 1, cx: 0.5, cy: 0.5675 }, 'Time B2B'),
   // Time B2C: foto de grupo larga (1280×1157); sem zoom, para não cortar as pontas.
   v('time-b2c', 'Time B2C', { zoom: 1, cx: 0.48, cy: 0.5 }, 'Time B2C'),
   v('time-my-pratagy', 'Time My Pratagy', { zoom: 1.15, cx: 0.518, cy: 0.495 }, 'Time My Pratagy'),
