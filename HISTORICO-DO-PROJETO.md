@@ -2162,6 +2162,14 @@ mesmas funções do download avulso, devolvendo o arquivo em vez de baixar). A b
 últimos cards. Testado no Edge: Lazer (3 artes = 8 arquivos; com PDF, 11; "tv vertical" = 25),
 Manutenção (2 artes + PDF; todas = 22), lote do editor igual a antes, 390 px sem rolagem lateral.
 
+### 3.49 Lazer: template novo da TV horizontal de Shows Teatrais
+
+**Pedido.** Completar a 3.47: o Marketing mandou a TV horizontal ("Espetáculo Teatral Tv.jpg",
+1920×1080). Só mudou a foto do topo (as crianças no palco, como no A4 e na TV vertical); abaixo da
+onda a diferença é só ruído de JPEG. Veio sem PSD e o JPG é bem comprimido (143 KB), então o
+`fundos/teatral-tvh.jpg` é híbrido: linhas 0–290 do JPG novo (a foto termina na 278), transição de
+10 px e, da linha 300 para baixo, o fundo anterior. Medidas iguais; renderizado sem erro de encaixe.
+
 ---
 
 ## 4. Bugs que eu mesmo introduzi
