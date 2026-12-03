@@ -122,7 +122,7 @@ function shell({ setor, formato, bodyHtml, comCards = false }) {
           // por Prévia e Download a cada uma.
           formato.folhaBottons
             ? `<button type="button" data-add-folha disabled
-                class="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl border-2 border-[#d9a930] bg-white px-5 py-2.5 font-fibra font-extrabold text-brand-deep opacity-40 transition-colors hover:bg-[#fdf3d7]">
+                class="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl border-2 border-[#d9a930] bg-white px-5 py-2.5 font-fibra font-extrabold text-brand-deep opacity-40 transition-colors hover:bg-[#fdf3d7] dark:hover:bg-[#3a2f12]">
                 ${icon('layers', { size: 17 })} Adicionar à folha A4${folhaBottonsResumo()}
               </button>`
             : ''

@@ -156,14 +156,14 @@ function opcoes(slot, formato, filtro = '') {
       return `
         <li role="option" id="opt-${slot}-${v.id}" data-id="${v.id}" aria-selected="${selecionado}" ${ocupadoEm ? 'aria-disabled="true"' : ''}
           class="flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-40 [&.ativo]:bg-brand-light/50 ${
-            selecionado ? 'bg-[#fdf3d7]' : ''
+            selecionado ? 'bg-[#fdf3d7] dark:bg-[#3a2f12]' : ''
           }">
           ${avatar(v, 36)}
           <span class="min-w-0 flex-1">
             <span class="block truncate text-sm font-bold text-brand-deep">${escapeHtml(v.nome)}</span>
             ${ocupadoEm ? `<span class="block text-[11px] text-slate-500">Já está como ${escapeHtml(ocupadoEm.toLowerCase())}</span>` : ''}
           </span>
-          ${selecionado ? `<span class="text-[#b8860b]">${icon('check', { size: 16, strokeWidth: 3 })}</span>` : ''}
+          ${selecionado ? `<span class="text-[#b8860b] dark:text-[#e0b445]">${icon('check', { size: 16, strokeWidth: 3 })}</span>` : ''}
         </li>`;
     })
     .join('');
@@ -244,7 +244,7 @@ function blocoConquista() {
     <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <label class="block">
         <span class="mb-1 flex items-center gap-1.5 font-fibra font-extrabold text-brand-deep">
-          ${icon('trophy', { size: 16, className: 'text-[#b8860b]' })} Conquista
+          ${icon('trophy', { size: 16, className: 'text-[#b8860b] dark:text-[#e0b445]' })} Conquista
         </span>
         <span class="mb-2 block text-[11px] text-slate-400">O valor que entra na pílula dourada, depois de "JÁ VENDI".</span>
         <select data-conquista class="${CAMPO}">
@@ -274,7 +274,7 @@ function blocoNivel() {
     <fieldset class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <legend class="sr-only">Qual meta foi batida</legend>
       <p class="mb-1 flex items-center gap-1.5 font-fibra font-extrabold text-brand-deep">
-        ${icon('trophy', { size: 16, className: 'text-[#b8860b]' })} Qual meta foi batida?
+        ${icon('trophy', { size: 16, className: 'text-[#b8860b] dark:text-[#e0b445]' })} Qual meta foi batida?
       </p>
       <p class="mb-3 text-[11px] text-slate-400">Muda o título da pílula dourada.</p>
       <div class="grid grid-cols-3 gap-2">
@@ -282,7 +282,7 @@ function blocoNivel() {
           (n) => `
           <label class="cursor-pointer">
             <input type="radio" name="nivel-meta" value="${n.id}" data-nivel class="peer sr-only" ${n.id === atual ? 'checked' : ''} />
-            <span class="flex h-full flex-col items-center justify-center rounded-xl border-2 border-slate-200 px-2 py-2.5 text-center transition-colors hover:border-[#d9a930] peer-checked:border-[#d9a930] peer-checked:bg-[#fdf3d7] peer-focus-visible:ring-2 peer-focus-visible:ring-brand-light">
+            <span class="flex h-full flex-col items-center justify-center rounded-xl border-2 border-slate-200 px-2 py-2.5 text-center transition-colors hover:border-[#d9a930] peer-checked:border-[#d9a930] peer-checked:bg-[#fdf3d7] dark:peer-checked:bg-[#3a2f12] peer-focus-visible:ring-2 peer-focus-visible:ring-brand-light">
               <span class="font-fibra text-sm font-extrabold text-brand-deep">${escapeHtml(n.rotulo)}</span>
               <span class="mt-0.5 text-[10px] font-semibold leading-tight text-slate-400">${escapeHtml(n.titulo)}</span>
             </span>

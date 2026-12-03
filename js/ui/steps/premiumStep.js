@@ -249,12 +249,12 @@ function montarPecas() {
       <button type="button" role="radio" aria-checked="${sel}" tabindex="${sel ? 0 : -1}" data-peca="${p.id}"
         class="group flex min-w-0 items-center gap-3 rounded-xl border-2 p-2 pr-3 text-left transition
           focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5E755A]
-          ${sel ? 'border-[#5E755A] bg-white shadow-sm' : 'border-transparent bg-white/50 hover:border-[#5E755A]/25 hover:bg-white'}">
+          ${sel ? 'border-[#5E755A] bg-white shadow-sm dark:border-[#8fae8b]' : 'border-transparent bg-white/50 hover:border-[#5E755A]/25 hover:bg-white dark:hover:border-[#8fae8b]/40'}">
         <span class="flex h-14 w-20 shrink-0 items-center justify-center">
           <img src="assets/premium/miniaturas/${p.id}.jpg" alt="" class="max-h-full max-w-full rounded-[3px] shadow-sm ring-1 ring-slate-900/10 transition ${sel ? '' : 'opacity-75 group-hover:opacity-100'}" />
         </span>
         <span class="min-w-0">
-          <span class="block font-amiri text-[1.05rem] font-bold leading-tight ${sel ? 'text-[#102418]' : 'text-[#5E755A]'}">${p.nome}</span>
+          <span class="block font-amiri text-[1.05rem] font-bold leading-tight ${sel ? 'text-[#102418] dark:text-[#e3ebdf]' : 'text-[#5E755A] dark:text-[#a9c1a6]'}">${p.nome}</span>
           <span class="block truncate text-[11px] text-slate-500">${p.formato}</span>
         </span>
       </button>`;
@@ -303,11 +303,11 @@ function montarAcoes() {
   const botao = (tipo, ic, titulo, desc) => `
     <button type="button" data-baixar="${tipo}"
       class="group flex items-center gap-3 rounded-xl border-2 border-slate-200 bg-white p-3 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#5E755A] hover:shadow-md disabled:pointer-events-none disabled:opacity-50">
-      <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#5E755A]/10 text-[#5E755A] transition-colors group-hover:bg-[#5E755A] group-hover:text-white">
+      <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#5E755A]/10 text-[#5E755A] transition-colors dark:bg-[#5E755A]/30 dark:text-[#a9c1a6] dark:group-hover:text-white group-hover:bg-[#5E755A] group-hover:text-white">
         ${icon(ic, { size: 19 })}
       </span>
       <span class="min-w-0">
-        <span class="block font-fibra text-sm font-extrabold text-[#102418]">${titulo}</span>
+        <span class="block font-fibra text-sm font-extrabold text-[#102418] dark:text-[#e3ebdf]">${titulo}</span>
         <span class="block truncate text-xs text-slate-500">${desc}</span>
       </span>
     </button>`;
@@ -506,8 +506,8 @@ async function baixar(tipo, btn) {
   if (ultimoRel.erros.length) return;
   const original = btn.innerHTML;
   btn.disabled = true;
-  btn.innerHTML = `<span class="inline-flex h-10 w-10 items-center justify-center text-[#5E755A]">${icon('spinner', { size: 19, className: 'spinner' })}</span>
-    <span class="font-fibra text-sm font-extrabold text-[#102418]">Preparando arquivo…</span>`;
+  btn.innerHTML = `<span class="inline-flex h-10 w-10 items-center justify-center text-[#5E755A] dark:text-[#a9c1a6]">${icon('spinner', { size: 19, className: 'spinner' })}</span>
+    <span class="font-fibra text-sm font-extrabold text-[#102418] dark:text-[#e3ebdf]">Preparando arquivo…</span>`;
   const d = atual();
   const itens = pecaId === 'degustacao' ? d.secoes.flatMap((s) => s.itens) : pecaId === 'petisco' ? d.itens : d.categorias.flatMap((c) => c.itens);
   const hoje = new Date();
@@ -591,7 +591,7 @@ export function renderPremiumStep(container) {
 
       <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div class="min-w-0">
-          <h1 class="font-amiri text-[2rem] font-bold leading-none text-[#102418]">Premium Class</h1>
+          <h1 class="font-amiri text-[2rem] font-bold leading-none text-[#102418] dark:text-[#e3ebdf]">Premium Class</h1>
           <p class="mt-2 text-slate-500">Cardápios do restaurante à la carte. Escreva os pratos e baixe pronto para imprimir.</p>
         </div>
         <p data-salvo class="text-xs font-semibold text-slate-400"></p>

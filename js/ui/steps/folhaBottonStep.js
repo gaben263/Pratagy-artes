@@ -127,7 +127,7 @@ function botaoQuantidade(acao, indice, rotulo, simbolo, desabilitado) {
   return `
     <button type="button" data-acao="${acao}" data-i="${indice}" data-foco="${acao}-${indice}"
       aria-label="${rotulo}" ${desabilitado ? 'disabled' : ''}
-      class="flex h-9 w-9 items-center justify-center rounded-lg text-lg font-extrabold text-brand-deep transition-colors hover:bg-[#fdf3d7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent">
+      class="flex h-9 w-9 items-center justify-center rounded-lg text-lg font-extrabold text-brand-deep transition-colors hover:bg-[#fdf3d7] dark:hover:bg-[#3a2f12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent">
       ${simbolo}
     </button>
   `;
@@ -347,7 +347,7 @@ function telaHtml() {
       <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div class="min-w-0">
           <button type="button" data-novo
-            class="flex w-full items-center gap-3.5 rounded-2xl border-2 border-dashed border-[#d9a930] bg-[#fdf8ea] p-4 text-left transition-colors hover:bg-[#fbefcc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue">
+            class="flex w-full items-center gap-3.5 rounded-2xl border-2 border-dashed border-[#d9a930] bg-[#fdf8ea] p-4 text-left transition-colors hover:bg-[#fbefcc] dark:bg-[#2a2210] dark:hover:bg-[#3a2f12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue">
             <span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#A3120C] text-white">
               ${icon('plus', { size: 20 })}
             </span>
