@@ -437,6 +437,29 @@ const SHOW_TALENTOS = {
   ],
 };
 
+// RH — Divulgação de Vagas (1080×1350, o formato 4:5 do feed). A arte original
+// veio só em JPG com o texto aplicado: o fundo limpo e a camada do snorkel saem
+// de tools/rh-vagas-fundo.py, e todo o conteúdo é desenhado por js/rh/vagas.js
+// (layout e medidas comentados lá). A logo do rodapé é a atual, com o Traíras.
+const DIVULGACAO_VAGAS = {
+  largura: 1080,
+  altura: 1350,
+  mmLargura: 91.4,
+  mmAltura: 114.3,
+  digital: true,
+  id: 'vagas',
+  nome: 'Divulgação de Vagas',
+  descricao: 'Vagas abertas, benefícios e e-mail para currículos',
+  imagem: 'assets/images/rh/vagas.png',
+  // Desenhada por cima do conteúdo: o snorkel do mascote passa na frente da caixa.
+  frente: 'assets/images/rh/vagas-frente.png',
+  editor: 'vagas',
+  dicaModelo:
+    'A caixa de vagas e a lista de benefícios se ajustam sozinhas: a letra diminui quando a lista cresce, sem encostar no mascote.',
+  // Guia da área segura: o painel branco menos o respiro das bordas.
+  safeAreaMm: safeAreaMmDePx({ largura: 1080, altura: 1350, x0: 140, y0: 104, x1: 940, y1: 1136 }),
+};
+
 export const FORMATOS_RH = [
   {
     ...BASE,
@@ -541,6 +564,7 @@ export const FORMATOS_RH = [
     safeAreaMm: safeAreaMmDePx({ ...BASE, x0: 140, y0: 411, x1: 940, y1: 1174 }),
   },
   ...COMUNICADOS_PUROS,
+  DIVULGACAO_VAGAS,
   ...CARDS_2A,
   PLANTAO_GESTORES,
   CAFE_GESTOR,
@@ -578,7 +602,7 @@ export function camposDoEncontro(formato) {
 // também é um deles, com data e tipo a mais.
 export const EDITORES_COM_CARDS = new Set(['talento', 'aniversariantes', 'plantao']);
 // Tudo que o compositor do RH renderiza (os cards e os textos de comunicado).
-export const EDITORES_RH = new Set(['atencao', 'texto', 'encontro', 'talento', 'aniversariantes', 'plantao']);
+export const EDITORES_RH = new Set(['atencao', 'texto', 'encontro', 'talento', 'aniversariantes', 'plantao', 'vagas']);
 
 /** O modo de edição/render de um formato (RH) ou do setor (demais). */
 export function modoDeEdicao(setor, formato) {

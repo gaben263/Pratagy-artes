@@ -6,6 +6,7 @@ import { loadLibrary, searchLibrary, getLoadedLibrary } from '../../data/docxLib
 import { modoDeEdicao, EDITORES_COM_CARDS } from '../../rh/templates.js';
 import { bodyRH, wireRH, prontoRH, prontoPlantao, camposEncontro, wireCampoData, prontoEncontro } from '../../rh/editorRH.js';
 import { bodyBF, wireBF, prontoBF } from '../../blackfriday/editorBF.js';
+import { bodyVagas, wireVagas, prontoVagas } from '../../rh/vagas.js';
 import { adicionarEAbrirFolha } from './folhaBottonStep.js';
 import { abrirCadastroPrato } from '../../ab/cadastroPrato.js';
 import { atualizarProvisoriosSeAntigos } from '../../ab/provisorios.js';
@@ -35,6 +36,8 @@ function updateContinueState(container) {
   const comCards = EDITORES_COM_CARDS.has(modo) || modo === 'blackfriday';
   const pronto = modo === 'blackfriday'
     ? prontoBF(state, formato)
+    : modo === 'vagas'
+    ? prontoVagas(state)
     : comCards
     ? modo === 'plantao'
       ? prontoPlantao(state)
@@ -55,7 +58,7 @@ function updateContinueState(container) {
   const hint = container.querySelector('[data-continue-hint]');
   if (hint) {
     hint.textContent = !hasText
-      ? comCards || modo === 'encontro'
+      ? comCards || modo === 'encontro' || modo === 'vagas'
         ? pronto.hint
         : modo === 'busca'
         ? // Os campos do A&B são travados: só a busca os preenche.
@@ -86,15 +89,20 @@ function medidaDoFormato(formato) {
  */
 function dicaDoModelo(setor, formato) {
   if (formato.dicaModelo || setor.dicaModelo) return formato.dicaModelo || setor.dicaModelo;
+  if (setor.id === 'acquapark') {
+    return 'O texto é posicionado automaticamente dentro do cartão branco, sem encostar no título impresso nem na fita e na logo do parque.';
+  }
   return formato.digital
-    ? 'O texto é posicionado automaticamente dentro do cartão branco, sem encostar no título impresso nem na fita e na logo do parque.'
+    ? 'O texto é posicionado automaticamente na área livre do cartão, sem encostar no que já vem impresso na arte.'
     : 'O texto é posicionado automaticamente dentro da área segura, sem sobrepor as ondas, o sol ou as palmeiras do fundo.';
 }
 
 function shell({ setor, formato, bodyHtml, comCards = false }) {
   const isComunicado = setor.tipoTexto === 'comunicado' || COMUNICADOS.has(formato.editor);
   const titulo =
-    formato.botton
+    formato.editor === 'vagas'
+      ? 'Monte a divulgação das vagas'
+      : formato.botton
       ? 'Monte o botton'
       : formato.retrato
       ? 'Monte o retrato'
@@ -549,6 +557,8 @@ export function renderEdicaoStep(container) {
       ? bodyBF(formato)
       : modo === 'busca'
       ? bodyAB()
+      : modo === 'vagas'
+      ? bodyVagas(state)
       : comCards
       ? bodyRH(formato, state)
       : (formato?.semTexto ? '' : bodyTextoLivre(modo, formato)) + (comData ? camposEncontro(formato) : '');
@@ -558,6 +568,7 @@ export function renderEdicaoStep(container) {
 
   if (modo === 'blackfriday') wireBF(container, formato);
   else if (modo === 'busca') wireBuscaAB(container, state);
+  else if (modo === 'vagas') wireVagas(container);
   else if (comCards) wireRH(container, formato);
   else if (!formato?.semTexto) wireTextoLivre(container, state);
   if (comData) wireCampoData(container);

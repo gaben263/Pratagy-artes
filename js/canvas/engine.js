@@ -40,6 +40,8 @@ export function ensureFontsReady() {
       document.fonts.load(`${WEIGHT_CORPO} 24px ${FONT_FAMILY}`),
       document.fonts.load(`${WEIGHT_SECUNDARIO} 24px ${FONT_FAMILY}`),
       document.fonts.load(`${WEIGHT_PRINCIPAL} 24px ${FONT_FAMILY}`),
+      // Bold: benefícios da Divulgação de Vagas (js/rh/vagas.js).
+      document.fonts.load(`700 24px ${FONT_FAMILY}`),
       document.fonts.load(`${WEIGHT_CORPO} 24px ${FONT_FAMILY_MANUSCRITA}`),
       // Intro Black: cards da Black Friday (js/blackfriday/render.js).
       document.fonts.load(`24px 'Intro Black'`),

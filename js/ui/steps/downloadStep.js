@@ -4,6 +4,8 @@ import { camposDoEncontro } from '../../rh/templates.js';
 import { ROTULOS_SLOT, nivelMeta } from '../../blackfriday/templates.js';
 import { acharPessoa } from '../../blackfriday/editorBF.js';
 import { escapeHtml, toTitleCase } from '../../utils.js';
+import { resumoVagas } from '../../rh/vagas.js';
+import { itensPreenchidos } from '../../rh/vagasDados.js';
 import { getState, setState, goToStep, resetApp, entrarNaFolha } from '../../state.js';
 import { icon } from '../icons.js';
 import { exportPNG, exportPDF } from '../../canvas/export.js';
@@ -199,7 +201,9 @@ export function renderDownloadStep(container) {
     formato.editor === 'blackfriday'
       ? [state.bf.pessoas[formato.slots[0]]?.nome, formato.comConquista ? state.bf.conquista : ''].filter(Boolean).join(' ')
       : '';
-  const identificador = bf || resumoTexto || primeiroNome || state.rh.data.trim();
+  // Divulgação de Vagas: o arquivo leva a primeira vaga ("arte-RH-Divulgação de Vagas-Steward").
+  const vagas = formato.editor === 'vagas' ? itensPreenchidos(state.rh.vagas?.lista)[0] || '' : '';
+  const identificador = bf || vagas || resumoTexto || primeiroNome || state.rh.data.trim();
   // Super/mega meta entram no nome da peça: "arte-bf-2026-super-meta-batida-italo".
   const prefixoNivel = formato.comNivel ? nivelMeta(state.bf.nivel).prefixo : '';
   const nomePeca = prefixoNivel ? `${prefixoNivel} ${formato.nome}` : formato.nome;
@@ -234,6 +238,8 @@ export function renderDownloadStep(container) {
         ${
           formato.editor === 'blackfriday'
             ? linhasBF(formato, state)
+            : formato.editor === 'vagas'
+            ? resumoVagas(state.rh.vagas).map(([rotulo, valor]) => linha(rotulo, valor, { destaque: true })).join('')
             : state.rh.colaboradores.length && !state.texto.trim()
             ? linha(
                 state.rh.colaboradores.length === 1 ? 'Colaborador' : `Colaboradores (${state.rh.colaboradores.length})`,

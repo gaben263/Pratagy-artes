@@ -36,12 +36,14 @@ export function preloadSetorImages(setor) {
     getCachedImage(f.imagem).catch(() => {});
     // Máscaras dos círculos da Black Friday.
     f.fotos?.forEach((foto) => getCachedImage(foto.mascara).catch(() => {}));
+    // Camada da frente (o snorkel da Divulgação de Vagas).
+    if (f.frente) getCachedImage(f.frente).catch(() => {});
   });
 }
 
 export function mountPreviewPanel(container) {
   container.innerHTML = `
-    <div class="flex flex-col gap-3 lg:sticky lg:top-20">
+    <div class="flex flex-col gap-3">
       <div class="flex items-center justify-between gap-3">
         <h2 class="flex items-center gap-1.5 font-fibra text-xs font-extrabold uppercase tracking-wider text-slate-500">
           ${icon('eye', { size: 14 })} Prévia da arte
@@ -120,7 +122,11 @@ export async function updatePreview() {
   const { canvas, guideCanvas } = ensureCanvases(wrap);
 
   try {
-    const [image] = await Promise.all([getCachedImage(formato.imagem), ensureFontsReady()]);
+    const [image, frente] = await Promise.all([
+      getCachedImage(formato.imagem),
+      formato.frente ? getCachedImage(formato.frente) : null,
+      ensureFontsReady(),
+    ]);
 
     const setor = getSetor(state.setorId);
     const modo = modoDeEdicao(setor, formato);
@@ -137,6 +143,7 @@ export async function updatePreview() {
       : EDITORES_RH.has(modo)
       ? renderRH(canvas, {
           image,
+          frente,
           formato,
           texto: state.texto,
           data: state.rh.data,
@@ -144,6 +151,7 @@ export async function updatePreview() {
           local: state.rh.local,
           tipoPlantao: state.rh.tipoPlantao,
           colaboradores: state.rh.colaboradores,
+          vagas: state.rh.vagas,
         })
       : renderCanvas(canvas, {
           image,

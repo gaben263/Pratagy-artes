@@ -2,6 +2,7 @@
 
 import { getSetor } from './data/models.js';
 import { estadoBFInicial } from './blackfriday/templates.js';
+import { estadoVagasInicial } from './rh/vagasDados.js';
 
 // O caminho não é mais único: setores de catálogo abrem a busca de artes
 // prontas em vez do gerador de Canvas, e de lá ainda podem entrar no gerador
@@ -64,7 +65,8 @@ function initialState() {
     // (Encontro Geral, Plantão, Café, Show), o horário e o local (Café, Show)
     // e o tipo de plantão. Nunca vai para IndexedDB/localStorage — recarregar
     // a página apaga tudo (LGPD).
-    rh: { colaboradores: [], data: '', hora: '', local: '', tipoPlantao: '' },
+    // `vagas`: a Divulgação de Vagas (lista, benefícios, e-mail, observação).
+    rh: { colaboradores: [], data: '', hora: '', local: '', tipoPlantao: '', vagas: estadoVagasInicial() },
     // Black Friday: as pessoas de cada posição do card (vendedor, ajudante,
     // top1–3: id do vendedor, nome na arte, foto em memória) e a conquista.
     bf: estadoBFInicial(),

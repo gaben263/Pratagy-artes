@@ -12,6 +12,7 @@ import { CORES, TIPOS_PLANTAO, camposDoEncontro } from './templates.js';
 import { computeSafeAreaPx, fitFontSize, drawTextBlock } from '../canvas/engine.js';
 import { medirCard, desenharCard, desenharFoto, ajustarFaixa, alturaDaFaixa, desenharFaixa } from './cardRenderer.js';
 import { colunasPara, medidasPorLinhas, distribuir, ESCALAS_FOTO } from './gridLayout.js';
+import { renderVagas } from './vagas.js';
 
 // Fibra One SemiBold — o mesmo peso do comunicado do Acqua Park.
 const WEIGHT_TEXTO = 600;
@@ -268,7 +269,7 @@ function renderAniversariantes(ctx, formato, colaboradores) {
  * @param {{ image: HTMLImageElement, formato: object, texto?: string, data?: string, hora?: string, local?: string, tipoPlantao?: string, colaboradores: object[] }} opts
  * @returns {{ fits: boolean, aviso: string|null, palavraLonga?: string|null }}
  */
-export function renderRH(canvas, { image, formato, texto, data, hora, local, tipoPlantao, colaboradores }) {
+export function renderRH(canvas, { image, frente, formato, texto, data, hora, local, tipoPlantao, colaboradores, vagas }) {
   const { largura, altura } = formato;
   canvas.width = largura;
   canvas.height = altura;
@@ -282,6 +283,7 @@ export function renderRH(canvas, { image, formato, texto, data, hora, local, tip
     return renderAtencao(ctx, formato, texto);
   }
   if (formato.editor === 'encontro') return renderEncontro(ctx, formato, texto, { data, hora, local });
+  if (formato.editor === 'vagas') return renderVagas(ctx, formato, vagas, frente);
 
   const lista = (colaboradores || []).filter(Boolean);
   if (formato.editor === 'talento') {
