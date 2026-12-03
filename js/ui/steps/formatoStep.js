@@ -21,7 +21,7 @@ async function handleSelect(formatoId) {
   }
 
   setState({ formatoId });
-  goToStep('modelo');
+  goToStep('edicao');
 }
 
 /** Peças digitais (Acqua Park) são medidas em pixels; as de impressão, em mm. */
@@ -57,10 +57,10 @@ function cardFormato(formato, selected) {
         <h3 class="font-fibra font-extrabold text-brand-deep">${formato.nome}</h3>
         <p class="mt-0.5 text-xs text-slate-500">${formato.descricao}</p>
         <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <span class="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
+          <span class="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-500">
             ${icon('ruler', { size: 11 })} ${medidaDoFormato(formato)}
           </span>
-          <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">${orientacao}</span>
+          <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-500">${orientacao}</span>
         </div>
       </div>
     </button>
@@ -96,7 +96,7 @@ export function renderFormatoStep(container) {
       </button>
 
       <div class="mb-1 flex items-center gap-2">
-        <span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white"
+        <span class="rounded-full px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider text-white"
           style="background:${setor.corDestaque}">${setor.sigla}</span>
         <span class="text-xs font-semibold text-slate-400">${setor.nome}</span>
       </div>

@@ -43,7 +43,7 @@ export function renderStepper(container) {
         class="group flex shrink-0 items-center gap-2 rounded-lg px-1.5 py-1 transition-colors ${
           reachable ? 'cursor-pointer hover:bg-slate-50' : 'cursor-not-allowed'
         }">
-        <span class="flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-extrabold transition-all ${circle}">
+        <span class="flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold transition-all ${circle}">
           ${isDone ? icon('check', { size: 14, strokeWidth: 3 }) : idx + 1}
         </span>
         <span class="whitespace-nowrap text-xs ${text}">${label}</span>
@@ -60,7 +60,7 @@ export function renderStepper(container) {
       <div class="py-2.5 md:hidden">
         <div class="mb-1.5 flex items-baseline justify-between">
           <span class="text-xs font-extrabold text-brand-deep">${STEP_LABELS[state.step]}</span>
-          <span class="text-[11px] text-slate-400">Passo ${currentIdx + 1} de ${stepOrder.length}</span>
+          <span class="text-xs text-slate-400">Passo ${currentIdx + 1} de ${stepOrder.length}</span>
         </div>
         <div class="h-1.5 overflow-hidden rounded-full bg-slate-100">
           <div class="h-full rounded-full bg-brand-blue transition-all duration-300" style="width:${progressPct}%"></div>

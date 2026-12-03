@@ -61,7 +61,7 @@ export function abrirLoteLazer(prog, miniatura) {
             class="h-9 w-[27px] shrink-0 rounded bg-slate-200 object-cover ring-1 ring-slate-900/10 ${fora ? 'opacity-40 grayscale' : ''}" />
           <span class="min-w-0">
             <span class="block truncate font-fibra text-sm font-bold ${fora ? 'text-slate-400' : 'text-slate-700'}">${escapeHtml(a.nome)}</span>
-            <span class="block truncate text-[11px] ${fora ? 'font-semibold text-amber-600' : 'text-slate-400'}">
+            <span class="block truncate text-xs ${fora ? 'font-semibold text-amber-600' : 'text-slate-400'}">
               ${fora ? 'Fora deste mês · ' : ''}${arquivos} ${arquivos === 1 ? 'arquivo' : 'arquivos'}</span>
           </span>
         </label>

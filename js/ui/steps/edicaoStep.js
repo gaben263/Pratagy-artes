@@ -57,6 +57,9 @@ function updateContinueState(container) {
     hint.textContent = !hasText
       ? comCards || modo === 'encontro'
         ? pronto.hint
+        : modo === 'busca'
+        ? // Os campos do A&B são travados: só a busca os preenche.
+          'Busque um prato na biblioteca para continuar.'
         : setor?.tipoTexto === 'comunicado'
         ? 'Escreva o texto do comunicado para continuar.'
         : 'Digite o texto da arte para continuar.'
@@ -75,6 +78,17 @@ function medidaDoFormato(formato) {
   return formato.digital
     ? `${formato.largura}×${formato.altura} px`
     : `${formato.mmLargura}×${formato.mmAltura} mm`;
+}
+
+/**
+ * Como o texto se encaixa no fundo oficial. Ficava na tela "Modelo", que saiu
+ * do fluxo: o aviso continua valendo, então mora aqui, junto do texto.
+ */
+function dicaDoModelo(setor, formato) {
+  if (formato.dicaModelo || setor.dicaModelo) return formato.dicaModelo || setor.dicaModelo;
+  return formato.digital
+    ? 'O texto é posicionado automaticamente dentro do cartão branco, sem encostar no título impresso nem na fita e na logo do parque.'
+    : 'O texto é posicionado automaticamente dentro da área segura, sem sobrepor as ondas, o sol ou as palmeiras do fundo.';
 }
 
 function shell({ setor, formato, bodyHtml, comCards = false }) {
@@ -101,12 +115,16 @@ function shell({ setor, formato, bodyHtml, comCards = false }) {
       </button>
 
       <div class="mb-1 flex items-center gap-2">
-        <span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white"
+        <span class="rounded-full px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider text-white"
           style="background:${setor.corDestaque}">${setor.sigla}</span>
         <span class="text-xs font-semibold text-slate-400">${formato.nome} &middot; ${medidaDoFormato(formato)}</span>
       </div>
       <h1 class="font-fibra text-2xl font-extrabold text-brand-deep">${titulo}</h1>
-      <p class="mt-1 mb-5 text-slate-500">A prévia é atualizada automaticamente conforme você ${comCards ? 'preenche' : 'digita'}.</p>
+      <p class="mt-1 text-slate-500">A prévia é atualizada automaticamente conforme você ${comCards ? 'preenche' : 'digita'}.</p>
+      <p class="mt-2 mb-5 flex items-start gap-2 text-sm leading-snug text-slate-500">
+        <span class="mt-0.5 shrink-0 text-brand-blue">${icon('sparkles', { size: 15 })}</span>
+        <span>${dicaDoModelo(setor, formato)}</span>
+      </p>
 
       <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         ${bodyHtml}
@@ -115,11 +133,11 @@ function shell({ setor, formato, bodyHtml, comCards = false }) {
       <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
         <button type="button" data-continue disabled
           class="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-brand-blue px-6 py-3 font-fibra font-extrabold text-white opacity-40 shadow-sm transition-colors hover:bg-brand-deep">
-          Ir para a prévia ${icon('arrowRight', { size: 18 })}
+          Conferir e baixar ${icon('arrowRight', { size: 18 })}
         </button>
         ${
           // Botton: atalho para montar a folha A4 com várias pessoas sem passar
-          // por Prévia e Download a cada uma.
+          // pelo passo Baixar a cada uma.
           formato.folhaBottons
             ? `<button type="button" data-add-folha disabled
                 class="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl border-2 border-[#d9a930] bg-white px-5 py-2.5 font-fibra font-extrabold text-brand-deep opacity-40 transition-colors hover:bg-[#fdf3d7] dark:hover:bg-[#3a2f12]">
@@ -143,7 +161,7 @@ function wireCommon(container) {
   const continueBtn = container.querySelector('[data-continue]');
   continueBtn.addEventListener('click', () => {
     if (continueBtn.disabled) return;
-    goToStep('previa');
+    goToStep('download');
   });
   const addFolha = container.querySelector('[data-add-folha]');
   addFolha?.addEventListener('click', () => {
@@ -154,7 +172,7 @@ function wireCommon(container) {
 // ---------- Setor A&B: busca com autocomplete ----------
 
 const SELO_PROVISORIO =
-  '<span class="ml-1.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 align-middle text-[10px] font-bold text-amber-800">provisório</span>';
+  '<span class="ml-1.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 align-middle text-xs font-bold text-amber-800">provisório</span>';
 
 /**
  * Lista de resultados da busca de pratos. O último item é sempre o atalho
@@ -185,7 +203,7 @@ export function renderAutocompleteResults(entries, termo = '') {
           <span class="block text-sm font-bold text-brand-deep">${escapeHtml(e.pt)}${e.provisorio ? SELO_PROVISORIO : ''}</span>
           <span class="block text-xs text-slate-500">${escapeHtml(e.es)}</span>
         </span>
-        <span class="shrink-0 text-[10px] text-slate-400">${escapeHtml(e.categoria)}</span>
+        <span class="shrink-0 text-xs text-slate-400">${escapeHtml(e.categoria)}</span>
       </button>
     `
       )
@@ -347,7 +365,7 @@ function bodyAB() {
       <div class="border-t border-slate-100 pt-4">
         <label class="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-slate-600">
           Nome do prato (português)
-          <span class="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
+          <span class="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-500">
             ${icon('lock', { size: 10 })} preenchido pela busca
           </span>
         </label>
@@ -361,7 +379,7 @@ function bodyAB() {
       <div>
         <label class="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-slate-600">
           ${icon('globe', { size: 14, className: 'text-slate-400' })} Tradução em espanhol
-          <span class="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
+          <span class="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-500">
             ${icon('lock', { size: 10 })} preenchido pela busca
           </span>
         </label>

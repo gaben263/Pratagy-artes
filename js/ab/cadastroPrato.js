@@ -136,9 +136,9 @@ function moldura() {
   return `
     <header class="flex items-start justify-between gap-4 border-b border-slate-100 p-5">
       <div class="min-w-0">
-        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Prato de última hora</p>
+        <p class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Prato de última hora</p>
         <h3 class="mt-1 font-fibra text-xl font-extrabold leading-tight text-brand-deep">Cadastrar prato novo</h3>
-        <ol data-etapas class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-bold text-slate-400"></ol>
+        <ol data-etapas class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold text-slate-400"></ol>
       </div>
       <button type="button" data-close aria-label="Fechar"
         class="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600">
@@ -283,7 +283,7 @@ export function abrirCadastroPrato({ nome = '', tela, aoEscolher }) {
                 <li class="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-2">
                   <span class="min-w-0">
                     <span class="block text-sm font-bold text-brand-deep">${escapeHtml(e.pt)}
-                      ${e.provisorio ? '<span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">provisório</span>' : ''}</span>
+                      ${e.provisorio ? '<span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-800">provisório</span>' : ''}</span>
                     <span class="block text-xs text-slate-500">${escapeHtml(e.es)}</span>
                   </span>
                   <button type="button" data-usar="${escapeHtml(e.id)}"

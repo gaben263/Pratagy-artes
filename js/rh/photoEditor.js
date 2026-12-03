@@ -31,7 +31,7 @@ function html({ forma, aspecto, temFoto, zoom }) {
             ? ''
             : `<div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 text-slate-400">
                 ${icon('camera', { size: 26 })}
-                <span class="text-[11px] font-semibold">Sem foto</span>
+                <span class="text-xs font-semibold">Sem foto</span>
               </div>`
         }
       </div>
@@ -50,12 +50,12 @@ function html({ forma, aspecto, temFoto, zoom }) {
             : ''
         }
       </div>
-      <label class="flex w-full items-center gap-2 text-[11px] font-semibold text-slate-500 ${temFoto ? '' : 'opacity-40'}">
+      <label class="flex w-full items-center gap-2 text-xs font-semibold text-slate-500 ${temFoto ? '' : 'opacity-40'}">
         Zoom
         <input type="range" data-zoom min="${ZOOM_MIN}" max="${ZOOM_MAX}" step="0.05" value="${zoom}" ${temFoto ? '' : 'disabled'}
           class="w-full accent-brand-blue" />
       </label>
-      <p class="text-center text-[11px] leading-snug text-slate-400">${
+      <p class="text-center text-xs leading-snug text-slate-400">${
         temFoto ? 'Arraste para enquadrar · role para dar zoom' : 'JPG ou PNG. Fica só neste navegador, até fechar a página.'
       }</p>
     </div>

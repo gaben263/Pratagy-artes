@@ -484,7 +484,7 @@ function telaHtml(setor) {
           </button>
         </div>
 
-        <aside class="lg:sticky lg:top-24">
+        <aside class="lg:sticky lg:top-20">
           <div class="folha-base rounded-2xl p-4">
             <div class="flex min-h-[424px] items-center justify-center" data-papel></div>
             <div class="mt-3 flex items-center justify-between gap-2 text-sm font-bold text-white">

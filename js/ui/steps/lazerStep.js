@@ -221,7 +221,7 @@ function campoHtml(f, caminho, { semRotulo = false } = {}) {
     <div class="${f.largo ? 'sm:col-span-2' : ''} min-w-0">
       <label for="${id}" class="${semRotulo ? 'sr-only' : 'mb-1 block text-xs font-semibold text-slate-500'}">${f.r}</label>
       ${controle}
-      ${f.dica ? `<p class="mt-1 text-[11px] leading-snug text-slate-400">${f.dica}</p>` : ''}
+      ${f.dica ? `<p class="mt-1 text-xs leading-snug text-slate-400">${f.dica}</p>` : ''}
     </div>`;
 }
 
@@ -656,7 +656,7 @@ function montarPreviaControles() {
   const paginas = fmt.paginas
     ? `<div class="mt-2 flex flex-wrap gap-1">${PAGINAS_INFANTIL.map(
         (p, i) => `<button type="button" data-pagina="${i}" aria-pressed="${i === pagina}"
-          class="rounded-md px-2 py-1 text-[11px] font-bold ${i === pagina ? 'bg-brand-deep text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}">Página ${i + 1} · ${p.toLowerCase()}</button>`
+          class="rounded-md px-2 py-1 text-xs font-bold ${i === pagina ? 'bg-brand-deep text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}">Página ${i + 1} · ${p.toLowerCase()}</button>`
       ).join('')}</div>`
     : '';
   const botoes =
@@ -681,7 +681,7 @@ function botaoBaixar(tipo, ic, titulo, desc) {
       class="group flex items-center gap-3 rounded-xl border-2 border-slate-200 bg-white p-3 text-left transition-colors hover:border-brand-blue disabled:cursor-not-allowed disabled:opacity-50">
       <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-light text-brand-deep group-hover:bg-brand-blue group-hover:text-white">${icon(ic, { size: 17 })}</span>
       <span class="min-w-0"><span class="block font-fibra text-sm font-extrabold text-brand-deep">${titulo}</span>
-      <span class="block truncate text-[11px] text-slate-500">${desc}</span></span>
+      <span class="block truncate text-xs text-slate-500">${desc}</span></span>
     </button>`;
 }
 
@@ -718,7 +718,7 @@ function montarAtracoes() {
         <h2 id="grupo-${g.id}" class="px-1">
           <span class="font-fibra text-sm font-extrabold text-brand-deep">${g.nome}</span>
         </h2>
-        <p class="px-1 text-[11px] leading-snug text-slate-400">${g.dica}</p>
+        <p class="px-1 text-xs leading-snug text-slate-400">${g.dica}</p>
         <ul class="lz-pecas mt-2" role="list">
           ${pecas.map((a) => itemPeca(a)).join('')}
         </ul>
@@ -750,7 +750,7 @@ function itemPeca(a) {
             ${sel ? 'ring-2 ring-brand-deep ring-offset-2 ring-offset-brand-light/50' : 'ring-1 ring-slate-900/10 group-hover:ring-brand-vivid'}" />
         <span class="min-w-0">
           <span class="line-clamp-2 font-fibra text-sm leading-tight ${sel ? 'font-extrabold text-brand-deep' : `font-bold ${fora ? 'text-slate-400' : 'text-slate-700'} group-hover:text-brand-deep`}">${escapeHtml(a.nome)}</span>
-          <span class="mt-0.5 block truncate text-[11px] ${fora ? 'font-semibold text-amber-600' : sel ? 'text-brand-deep/70' : 'text-slate-400'}">${fora ? 'Fora deste mês' : formatosCurtos(a)}</span>
+          <span class="mt-0.5 block truncate text-xs ${fora ? 'font-semibold text-amber-600' : sel ? 'text-brand-deep/70' : 'text-slate-400'}">${fora ? 'Fora deste mês' : formatosCurtos(a)}</span>
         </span>
       </button>
     </li>`;
@@ -869,9 +869,9 @@ export function renderLazerStep(container) {
 
       <div class="mt-5 grid items-start gap-6 lg:grid-cols-[224px_minmax(0,1fr)_400px] lg:gap-5">
         <nav aria-label="Peças do Lazer" data-atracoes
-          class="lz-menu rounded-2xl bg-slate-100/80 p-2 lg:sticky lg:top-40 lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto"></nav>
-        <form data-form class="min-w-0 scroll-mt-52 md:scroll-mt-40" onsubmit="return false"></form>
-        <aside class="lg:sticky lg:top-40">
+          class="lz-menu rounded-2xl bg-slate-100/80 p-2 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"></nav>
+        <form data-form class="min-w-0 scroll-mt-20" onsubmit="return false"></form>
+        <aside class="lg:sticky lg:top-20">
           <div data-controles></div>
           <div data-previa class="mt-3 flex max-h-[62vh] justify-center overflow-hidden rounded-2xl border-2 border-slate-200 bg-slate-100 p-3
             [&>canvas]:max-h-[calc(62vh-1.5rem)] [&>canvas]:w-auto [&>canvas]:max-w-full [&>canvas]:rounded [&>canvas]:shadow-md">

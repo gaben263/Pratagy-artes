@@ -96,7 +96,9 @@ function carregarVivo() {
 }
 
 // --------------------------------------------------------------- Miniaturas
-const VAZIO = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+// GIF transparente 1×1 válido: um src quebrado mostraria o texto alternativo
+// ("Miniatura da arte…") solto no cartão enquanto a miniatura é gerada.
+const VAZIO = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 /**
  * Imagem da arte. As do mês do editor ainda não existem: entram vazias, com um
@@ -194,15 +196,15 @@ function silhueta(item) {
 
 function selosItem(item) {
   return `
-    <span class="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
+    <span class="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-500">
       ${icon('ruler', { size: 11 })} ${escapeHtml(item.size)}
     </span>
     ${
       item.uso === 'tela'
-        ? `<span class="inline-flex items-center gap-1 rounded-md bg-brand-light/60 px-1.5 py-0.5 text-[10px] font-semibold text-brand-deep">
+        ? `<span class="inline-flex items-center gap-1 rounded-md bg-brand-light/60 px-1.5 py-0.5 text-xs font-semibold text-brand-deep">
              ${icon('monitor', { size: 11 })} ${escapeHtml(item.formato)}
            </span>`
-        : `<span class="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
+        : `<span class="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-500">
              ${icon('sticker', { size: 11 })} ${escapeHtml(item.printMaterial)}
            </span>`
     }`;
@@ -245,7 +247,7 @@ function cardGrupo(grupo) {
           varios
             ? `<div class="mt-auto flex items-center gap-2 pt-2.5" title="${escapeHtml(listaFormatos(grupo.itens))}">
                  <span class="flex items-end gap-1 text-brand-vivid">${grupo.itens.map(silhueta).join('')}</span>
-                 <span class="text-[11px] font-semibold text-slate-500">${grupo.itens.length} formatos</span>
+                 <span class="text-xs font-semibold text-slate-500">${grupo.itens.length} formatos</span>
                </div>`
             : `<div class="mt-auto flex flex-wrap items-center gap-1.5 pt-2.5">${selosItem(grupo.itens[0])}</div>`
         }
@@ -273,7 +275,7 @@ function gradeHtml(grupos) {
   }
 
   return `
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
       ${grupos.map(cardGrupo).join('')}
     </div>
   `;
@@ -317,7 +319,7 @@ function blocoTela(item) {
   const ext = item.extensao.toUpperCase();
   return `
     <div class="rounded-xl border border-brand-vivid/30 bg-brand-light/25 p-4">
-      <p class="mb-3 flex items-center gap-1.5 font-fibra text-[11px] font-extrabold uppercase tracking-wider text-brand-deep">
+      <p class="mb-3 flex items-center gap-1.5 font-fibra text-xs font-extrabold uppercase tracking-wider text-brand-deep">
         ${icon('monitor', { size: 14 })} Exibição em tela
       </p>
       <dl class="space-y-2">
@@ -357,7 +359,7 @@ function seletorFormatos(grupo, selecionado) {
             })}
             <span class="text-center leading-tight">
               <span class="block font-fibra text-xs ${sel ? 'font-extrabold text-brand-deep' : 'font-bold text-slate-600'}">${escapeHtml(item.formato)}</span>
-              <span class="block text-[10px] text-slate-400">${escapeHtml(item.size)}</span>
+              <span class="block text-xs text-slate-400">${escapeHtml(item.size)}</span>
             </span>
           </button>`;
           })
@@ -373,7 +375,7 @@ function modalHtml(grupo, item) {
     <div class="max-h-[88vh] overflow-y-auto">
       <header class="flex items-start justify-between gap-4 border-b border-slate-100 p-5">
         <div class="min-w-0">
-          <span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white"
+          <span class="rounded-full px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider text-white"
             style="background:${cat.cor}">${cat.nome}</span>
           <h3 class="mt-2 font-fibra text-xl font-extrabold leading-tight text-brand-deep">${escapeHtml(grupo.titulo)}</h3>
           ${varios ? `<p class="mt-0.5 text-sm text-slate-500">Disponível em ${escapeHtml(listaFormatos(grupo.itens))}.</p>` : ''}
@@ -407,7 +409,7 @@ function detalheHtml(item) {
         <div class="space-y-4">
           ${tela ? blocoTela(item) : `
           <div class="rounded-xl border border-brand-vivid/30 bg-brand-light/25 p-4">
-            <p class="mb-3 flex items-center gap-1.5 font-fibra text-[11px] font-extrabold uppercase tracking-wider text-brand-deep">
+            <p class="mb-3 flex items-center gap-1.5 font-fibra text-xs font-extrabold uppercase tracking-wider text-brand-deep">
               ${icon('printer', { size: 14 })} Instruções de impressão
             </p>
             <dl class="space-y-2">
@@ -427,14 +429,14 @@ function detalheHtml(item) {
           </div>`}
 
           <div>
-            <p class="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+            <p class="mb-2 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-400">
               ${icon('tag', { size: 12 })} Também aparece na busca por
             </p>
             <div class="flex flex-wrap gap-1.5">
               ${item.tags
                 .map(
                   (t) =>
-                    `<span class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">${escapeHtml(t)}</span>`
+                    `<span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-500">${escapeHtml(t)}</span>`
                 )
                 .join('')}
             </div>
@@ -830,7 +832,7 @@ function esqueletoGrade() {
       <div class="h-36 animate-pulse border-b border-slate-100 bg-slate-100"></div>
       <div class="space-y-2 p-3"><div class="h-3.5 w-2/3 rounded bg-slate-200"></div><div class="h-3 w-1/3 rounded bg-slate-100"></div></div>
     </div>`;
-  return `<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-hidden="true">${card.repeat(8)}</div>`;
+  return `<div class="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4" aria-hidden="true">${card.repeat(8)}</div>`;
 }
 
 /** Seletor de mês do Lazer: o selo do mês, como no editor. */
@@ -851,7 +853,7 @@ function seletorMes() {
           ${m.selo ? `<img src="${m.selo}" alt="" class="h-9 w-auto transition ${sel ? '' : 'opacity-50 grayscale group-hover:opacity-100 group-hover:grayscale-0'}" />` : ''}
           <span class="leading-tight">
             <span class="block font-fibra text-sm ${sel ? 'font-extrabold text-brand-deep' : 'font-bold text-slate-600'}">${m.nome}</span>
-            <span class="block text-[11px] ${sel ? 'text-slate-500' : 'text-slate-400'}">${m.quando}</span>
+            <span class="block text-xs ${sel ? 'text-slate-500' : 'text-slate-400'}">${m.quando}</span>
           </span>
         </button>`;
         })
@@ -926,7 +928,7 @@ export function renderCatalogoStep(container) {
       </button>
 
       <div class="mb-1 flex items-center gap-2">
-        <span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white"
+        <span class="rounded-full px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider text-white"
           style="background:${setor.corDestaque}">${setor.sigla}</span>
         <span class="text-xs font-semibold text-slate-400">${setor.nome}</span>
       </div>
@@ -964,7 +966,7 @@ export function renderCatalogoStep(container) {
 
         <div class="mb-4 flex items-center gap-3">
           <span class="h-px flex-1 bg-slate-200"></span>
-          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">ou baixe uma arte pronta</span>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">ou baixe uma arte pronta</span>
           <span class="h-px flex-1 bg-slate-200"></span>
         </div>
       `

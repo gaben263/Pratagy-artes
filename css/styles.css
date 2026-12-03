@@ -300,6 +300,11 @@ body {
     grid-template-columns: 1fr 1fr;
   }
 }
+@media (min-width: 1024px) {
+  .sk-grade {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
 .sk-card {
   border: 2px solid rgb(var(--slate-200));
   border-radius: 16px;
@@ -326,23 +331,121 @@ body {
     display: none;
   }
 }
-.sk-previa {
-  height: 340px;
-  border: 1px solid rgb(var(--slate-200));
-  border-radius: 16px;
-  background: rgb(var(--superficie));
-  padding: 16px;
-}
-@media (max-width: 1023px) {
-  .sk-previa-col {
-    display: none;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .sk::after,
   .sk-giro {
     animation: none;
   }
+}
+
+/* ------------------------------------------------- Acessibilidade e toque */
+
+/* Atalho de teclado: primeiro Tab da página, invisível até receber foco. */
+.pular-conteudo {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 70;
+  border-radius: 0.5rem;
+  background: #004f9f;
+  padding: 0.75rem 1rem;
+  font-weight: 700;
+  color: #fff;
+  transition: top 0.15s;
+}
+.pular-conteudo:focus {
+  top: 1rem;
+}
+
+/* Título e área que recebem foco por script (troca de passo, "pular para o
+   conteúdo"): sem anel quando o foco não veio do teclado. */
+[tabindex='-1']:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Celular: campo com letra menor que 16px faz o iPhone dar zoom na página ao
+   tocar nele. O papel do Premium Class já usa letras maiores e fica de fora. */
+@media (max-width: 639px) {
+  :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea):not(.pc-papel *) {
+    font-size: 16px !important;
+  }
+}
+
+/* Telas de toque: alvos de pelo menos 44px (o dedo não acerta 20–32px).
+   - Botões com texto crescem até 44px de altura.
+   - Botões só de ícone (têm aria-label) e os que flutuam sobre outro elemento
+     mantêm o desenho e ganham uma área de toque invisível de 44×44 ao redor. */
+@media (pointer: coarse) {
+  button:not([aria-label]):not(.absolute):not(.atalho-previa),
+  select,
+  input:not([type='checkbox']):not([type='radio']):not([type='range']) {
+    min-height: 44px;
+  }
+  button[aria-label]:not(.absolute):not(.fixed),
+  label:has(> input[type='checkbox']) {
+    position: relative;
+  }
+  button[aria-label]::after,
+  button.absolute::after,
+  label:has(> input[type='checkbox'])::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* "Ver prévia" do celular (js/ui/atalhoPrevia.js): fixo no pé da tela. */
+.atalho-previa {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: #004f9f;
+  padding: 0 1.25rem;
+  font-family: 'Fibra One', ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: #fff;
+  box-shadow: 0 10px 24px -8px rgb(0 40 90 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.12);
+  animation: atalho-entra 0.18s ease-out;
+}
+.atalho-previa[hidden] {
+  display: none;
+}
+.atalho-previa:active {
+  transform: translateX(-50%) scale(0.97);
+}
+.atalho-previa:focus-visible {
+  outline: 3px solid #4cc2f1;
+  outline-offset: 2px;
+}
+html.dark .atalho-previa {
+  background: #0b5cb0;
+}
+@keyframes atalho-entra {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atalho-previa {
+    animation: none;
+  }
+}
+/* Espaço no fim da página para o botão não cobrir o último conteúdo. */
+body.com-atalho-previa main {
+  padding-bottom: 5.5rem;
 }
 
 /* Folha A4 de bottons (Black Friday): a mesa de corte na cor da campanha —

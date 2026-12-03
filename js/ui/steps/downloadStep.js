@@ -1,4 +1,9 @@
 import { getSetor, getFormato } from '../../data/models.js';
+import { setorComData } from '../../rh/cardRenderer.js';
+import { camposDoEncontro } from '../../rh/templates.js';
+import { ROTULOS_SLOT, nivelMeta } from '../../blackfriday/templates.js';
+import { acharPessoa } from '../../blackfriday/editorBF.js';
+import { escapeHtml, toTitleCase } from '../../utils.js';
 import { getState, setState, goToStep, resetApp, entrarNaFolha } from '../../state.js';
 import { icon } from '../icons.js';
 import { exportPNG, exportPDF } from '../../canvas/export.js';
@@ -9,7 +14,6 @@ import { comemorar } from '../confetti.js';
 import { exportLotePDF, calcularGrade, unidadeDe } from '../../canvas/lote.js';
 import { abrirLoteModal } from '../loteModal.js';
 import { adicionarEAbrirFolha } from './folhaBottonStep.js';
-import { nivelMeta } from '../../blackfriday/templates.js';
 import { baixarRegistrando } from '../../nuvem/downloads.js';
 
 /**
@@ -102,6 +106,45 @@ async function handleNovaPlaca() {
   if (ok) resetApp();
 }
 
+// ---------------------------------------------------------- resumo da arte
+// O passo "Baixar" também é a conferência final (antes havia uma tela de
+// Prévia só para isso): o resumo fica acima dos botões e a prévia, ao lado.
+
+function linha(label, valor, { destaque = false } = {}) {
+  return `
+    <div class="flex justify-between gap-4 py-2.5">
+      <dt class="shrink-0 text-sm text-slate-500">${label}</dt>
+      <dd class="max-w-[60%] whitespace-pre-wrap text-right text-sm ${
+        destaque ? 'font-bold text-brand-deep' : 'text-slate-600'
+      }">${escapeHtml(valor)}</dd>
+    </div>
+  `;
+}
+
+// Os campos ao lado dos ícones (data do Encontro; data, horário e local do
+// Café; data e horário do Show), pelo rótulo de cada um.
+function linhasDosCampos(formato, state) {
+  return camposDoEncontro(formato)
+    .map((campo) => linha(campo.rotulo, state.rh[campo.id] || '', { destaque: true }))
+    .join('');
+}
+
+// Black Friday: quem está em cada posição do card (e o nome como sai na arte,
+// quando a peça mostra nome) e a conquista.
+function linhasBF(formato, state) {
+  const comNome = new Set(formato.textos.filter((t) => t.fonte === 'nome').map((t) => t.slot));
+  const pessoas = formato.slots
+    .map((slot) => {
+      const p = state.bf.pessoas[slot];
+      const nome = acharPessoa(formato, p?.vendedorId)?.nome || (p?.foto?.img ? 'Foto enviada do computador' : '');
+      const naArte = comNome.has(slot) ? ` (na arte: ${p.nome.trim().toLocaleUpperCase('pt-BR')})` : '';
+      return linha(ROTULOS_SLOT[slot].titulo, nome + naArte, { destaque: true });
+    })
+    .join('');
+  const nivel = formato.comNivel ? linha('Meta', nivelMeta(state.bf.nivel).rotulo, { destaque: true }) : '';
+  return nivel + pessoas + (formato.comConquista ? linha('Conquista', state.bf.conquista, { destaque: true }) : '');
+}
+
 /** Milímetros como se escreve em português: 49,1 e não 49.1. */
 const mm = (v) => String(v).replace('.', ',');
 
@@ -163,15 +206,54 @@ export function renderDownloadStep(container) {
   const nomeArquivo = `arte-${setor.sigla}-${nomePeca}-${identificador}`;
   const info = (tipo, quantidade) => infoDownload(getState(), setor, formato, nomePeca, tipo, quantidade);
 
+  // Resumo: o texto exatamente como sai na arte.
+  const aplicar = (t) => (setor.titleCase ? toTitleCase(t) : t);
+  const isComunicado =
+    setor.tipoTexto === 'comunicado' || ['atencao', 'texto', 'encontro'].includes(formato.editor);
+  const medida = formato.digital
+    ? `${formato.largura}×${formato.altura} px`
+    : `${formato.mmLargura}×${formato.mmAltura} mm`;
+
   container.innerHTML = `
     <div>
       <button type="button" data-back
         class="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-400 transition-colors hover:text-brand-blue">
-        ${icon('arrowLeft', { size: 16 })} Voltar
+        ${icon('arrowLeft', { size: 16 })} Voltar e editar texto
       </button>
 
-      <h1 class="font-fibra text-2xl font-extrabold text-brand-deep">Baixe a sua arte</h1>
-      <p class="mt-1 mb-5 text-slate-500">Escolha o formato do arquivo.</p>
+      <h1 class="font-fibra text-2xl font-extrabold text-brand-deep">Confira e baixe</h1>
+      <p class="mt-1 mb-5 text-slate-500">${
+        formato.digital
+          ? 'Revise o texto na prévia e escolha o arquivo para publicar.'
+          : 'Revise o texto na prévia e escolha o arquivo de impressão.'
+      }</p>
+
+      <dl class="mb-5 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white px-5 py-1 shadow-sm">
+        ${linha('Setor', setor.nome)}
+        ${linha('Formato', `${formato.nome} · ${medida}`)}
+        ${
+          formato.editor === 'blackfriday'
+            ? linhasBF(formato, state)
+            : state.rh.colaboradores.length && !state.texto.trim()
+            ? linha(
+                state.rh.colaboradores.length === 1 ? 'Colaborador' : `Colaboradores (${state.rh.colaboradores.length})`,
+                // `linha` já escapa; escapar aqui de novo mostrava "&amp;" em
+                // "Alimentos & Bebidas" e um "<br>" literal entre as pessoas.
+                // O <dd> é `whitespace-pre-wrap`: a quebra de linha vira linha.
+                state.rh.colaboradores
+                  .map((c) => `${c.nome} · ${formato.dataPorPessoa ? setorComData(c.setor, c.data) : c.setor}`)
+                  .join('\n'),
+                { destaque: true }
+              )
+            : formato.semTexto
+            ? ''
+            : linha(isComunicado ? 'Texto do comunicado' : 'Texto principal', aplicar(state.texto), { destaque: true })
+        }
+        ${formato.editor === 'encontro' ? linhasDosCampos(formato, state) : ''}
+        ${formato.editor === 'plantao' ? linha('Data do plantão', state.rh.data, { destaque: true }) + linha('Tipo de plantão', state.rh.tipoPlantao, { destaque: true }) : ''}
+        ${state.textoEs.trim() ? linha('Tradução (ES)', aplicar(state.textoEs)) : ''}
+      </dl>
+
 
       ${
         !state.fits
@@ -258,7 +340,7 @@ export function renderDownloadStep(container) {
     </div>
   `;
 
-  container.querySelector('[data-back]').addEventListener('click', () => goToStep('previa'));
+  container.querySelector('[data-back]').addEventListener('click', () => goToStep('edicao'));
   container.querySelector('[data-nova]').addEventListener('click', handleNovaPlaca);
 
   container.querySelectorAll('[data-export]').forEach((btn) => {

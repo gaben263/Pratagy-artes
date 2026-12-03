@@ -50,7 +50,7 @@ function modalHtml(formato, grade) {
   return `
     <header class="flex items-start justify-between gap-4 border-b border-slate-100 p-5">
       <div class="min-w-0">
-        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Impressão em lote</p>
+        <p class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Impressão em lote</p>
         <h3 class="mt-1 font-fibra text-xl font-extrabold leading-tight text-brand-deep">${unidadeDe(formato).muitos} ${unidadeDe(formato).varios} numa folha A4</h3>
       </div>
       <button type="button" data-close aria-label="Fechar"
@@ -90,7 +90,7 @@ function modalHtml(formato, grade) {
       </div>
 
       <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
-        <p class="mb-2 text-center text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Como fica na folha</p>
+        <p class="mb-2 text-center text-xs font-extrabold uppercase tracking-wider text-slate-400">Como fica na folha</p>
         <div data-diagrama>${diagramaSvg(formato, grade.max)}</div>
         <p data-legenda class="mt-2 text-center text-xs text-slate-500"></p>
       </div>

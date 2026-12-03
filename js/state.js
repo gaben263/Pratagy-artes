@@ -7,7 +7,11 @@ import { estadoBFInicial } from './blackfriday/templates.js';
 // prontas em vez do gerador de Canvas, e de lá ainda podem entrar no gerador
 // para criar um aviso personalizado. Por isso a ordem dos passos é calculada a
 // partir do estado, e não uma constante global.
-const GERADOR = ['formato', 'modelo', 'edicao', 'previa', 'download'];
+//
+// O gerador tem três passos: formato, texto e "Baixar" (que mostra o resumo da
+// arte ao lado da prévia). Antes havia "Modelo", só para confirmar o único
+// fundo do formato, e "Prévia", que repetia a prévia já visível no Texto.
+const GERADOR = ['formato', 'edicao', 'download'];
 
 const FLUXO_GERADOR = ['setor', ...GERADOR];
 const FLUXO_CATALOGO = ['setor', 'catalogo'];
@@ -31,10 +35,8 @@ export const STEP_LABELS = {
   premium: 'Premium Class',
   folhaBotton: 'Folha A4',
   formato: 'Formato',
-  modelo: 'Modelo',
   edicao: 'Texto',
-  previa: 'Prévia',
-  download: 'Download',
+  download: 'Baixar',
 };
 
 function initialState() {
@@ -207,11 +209,11 @@ export function entrarNaFolhaBottons() {
  * passo de destino ainda não pertence à ordem vigente.
  *
  * @param {string|null} formatoId - quando o setor tem um formato só, ele já vem
- *   escolhido e pulamos direto para a confirmação do modelo; a tela de formato
- *   com um cartão único não acrescenta nada.
+ *   escolhido e pulamos direto para o texto; a tela de formato com um cartão
+ *   único não acrescenta nada.
  */
 export function entrarNoGerador(formatoId = null) {
-  const destino = formatoId ? 'modelo' : 'formato';
+  const destino = formatoId ? 'edicao' : 'formato';
 
   setState({
     modo: 'gerador',

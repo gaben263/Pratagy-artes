@@ -114,7 +114,7 @@ export function openModal(contentHtml, { onMount, maxWidth = 'max-w-3xl' } = {})
 
 /**
  * Por que o texto não coube — a mesma explicação em todos os pontos que
- * bloqueiam o avanço (prévia, Texto, Prévia e Download), para que a pessoa
+ * bloqueiam o avanço (prévia, Texto e Baixar), para que a pessoa
  * leia sempre a mesma coisa onde quer que esteja.
  *
  * Quando a culpa é de uma palavra específica, ela é nomeada: "reduza o texto"

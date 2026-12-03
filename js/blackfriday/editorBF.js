@@ -161,7 +161,7 @@ function opcoes(slot, formato, filtro = '') {
           ${avatar(v, 36)}
           <span class="min-w-0 flex-1">
             <span class="block truncate text-sm font-bold text-brand-deep">${escapeHtml(v.nome)}</span>
-            ${ocupadoEm ? `<span class="block text-[11px] text-slate-500">Já está como ${escapeHtml(ocupadoEm.toLowerCase())}</span>` : ''}
+            ${ocupadoEm ? `<span class="block text-xs text-slate-500">Já está como ${escapeHtml(ocupadoEm.toLowerCase())}</span>` : ''}
           </span>
           ${selecionado ? `<span class="text-[#b8860b] dark:text-[#e0b445]">${icon('check', { size: 16, strokeWidth: 3 })}</span>` : ''}
         </li>`;
@@ -179,7 +179,7 @@ function blocoPessoa(slot, formato, comNome) {
     <div data-slot="${slot}" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div class="mb-3 flex items-baseline justify-between gap-3">
         <p class="font-fibra font-extrabold text-brand-deep">${rotulo.titulo}</p>
-        <p class="text-right text-[11px] text-slate-400">${rotulo.ajuda}</p>
+        <p class="text-right text-xs text-slate-400">${rotulo.ajuda}</p>
       </div>
 
       <div data-picker="${slot}" class="relative">
@@ -218,14 +218,14 @@ function blocoPessoa(slot, formato, comNome) {
                   <input type="text" data-nome maxlength="${botton ? 32 : 24}" autocomplete="off" value="${escapeHtml(pessoa?.nome || '')}"
                     ${botton ? 'placeholder="Como o colaborador é chamado"' : ''} class="${CAMPO}" />
                 </label>
-                <p class="text-[11px] leading-snug text-slate-400">${
+                <p class="text-xs leading-snug text-slate-400">${
                   botton
                     ? `Sai em maiúsculas na pílula dourada${formato.retrato ? ', no pé da foto' : ''}. Nome longo quebra em duas linhas.`
                     : 'Sai em maiúsculas. Vem com o primeiro nome; acrescente o sobrenome se quiser.'
                 }</p>`
-              : `<p class="text-[11px] leading-snug text-slate-400">No Top 3 a arte mostra só as fotos.</p>`
+              : `<p class="text-xs leading-snug text-slate-400">No Top 3 a arte mostra só as fotos.</p>`
           }
-          <p class="text-[11px] leading-snug text-slate-400">${
+          <p class="text-xs leading-snug text-slate-400">${
             botton
               ? `As fotos da pasta já vêm enquadradas no rosto. Arraste ou use o zoom para ajustar dentro ${
                   formato.retrato ? 'da moldura' : 'do círculo'
@@ -246,7 +246,7 @@ function blocoConquista() {
         <span class="mb-1 flex items-center gap-1.5 font-fibra font-extrabold text-brand-deep">
           ${icon('trophy', { size: 16, className: 'text-[#b8860b] dark:text-[#e0b445]' })} Conquista
         </span>
-        <span class="mb-2 block text-[11px] text-slate-400">O valor que entra na pílula dourada, depois de "JÁ VENDI".</span>
+        <span class="mb-2 block text-xs text-slate-400">O valor que entra na pílula dourada, depois de "JÁ VENDI".</span>
         <select data-conquista class="${CAMPO}">
           <option value="" ${atual ? '' : 'selected'}>Selecione…</option>
           <optgroup label="Mil">
@@ -276,7 +276,7 @@ function blocoNivel() {
       <p class="mb-1 flex items-center gap-1.5 font-fibra font-extrabold text-brand-deep">
         ${icon('trophy', { size: 16, className: 'text-[#b8860b] dark:text-[#e0b445]' })} Qual meta foi batida?
       </p>
-      <p class="mb-3 text-[11px] text-slate-400">Muda o título da pílula dourada.</p>
+      <p class="mb-3 text-xs text-slate-400">Muda o título da pílula dourada.</p>
       <div class="grid grid-cols-3 gap-2">
         ${NIVEIS_META.map(
           (n) => `
@@ -284,7 +284,7 @@ function blocoNivel() {
             <input type="radio" name="nivel-meta" value="${n.id}" data-nivel class="peer sr-only" ${n.id === atual ? 'checked' : ''} />
             <span class="flex h-full flex-col items-center justify-center rounded-xl border-2 border-slate-200 px-2 py-2.5 text-center transition-colors hover:border-[#d9a930] peer-checked:border-[#d9a930] peer-checked:bg-[#fdf3d7] dark:peer-checked:bg-[#3a2f12] peer-focus-visible:ring-2 peer-focus-visible:ring-brand-light">
               <span class="font-fibra text-sm font-extrabold text-brand-deep">${escapeHtml(n.rotulo)}</span>
-              <span class="mt-0.5 text-[10px] font-semibold leading-tight text-slate-400">${escapeHtml(n.titulo)}</span>
+              <span class="mt-0.5 text-xs font-semibold leading-tight text-slate-400">${escapeHtml(n.titulo)}</span>
             </span>
           </label>`
         ).join('')}

@@ -71,6 +71,8 @@ Especificação em 7 seções cobrindo arquitetura, fluxo de UX, design system, 
 de negócio por setor, integração com o `.docx` e o motor de Canvas.
 
 **Fluxo em etapas (Progressive Disclosure):** Setor → Formato → Modelo → Texto → Prévia → Download.
+Em dezembro de 2026 o fluxo encurtou para Setor → Formato → Texto → Baixar: "Modelo" só
+confirmava o único fundo do formato e "Prévia" repetia a prévia já visível no Texto.
 No desktop, Split View com os controles à esquerda e a prévia fixa à direita; no mobile, etapas
 empilhadas.
 

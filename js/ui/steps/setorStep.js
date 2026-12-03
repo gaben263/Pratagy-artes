@@ -73,10 +73,10 @@ export function renderSetorStep(container) {
       <h1 class="font-fibra text-2xl font-extrabold text-brand-deep">Qual é o setor da arte?</h1>
       <p class="mt-1 mb-5 text-slate-500">Cada setor tem seus próprios modelos oficiais já aprovados.</p>
 
-      <!-- 2 colunas mesmo em telas largas: os breakpoints do Tailwind olham a
-           janela, não o container, e aqui a coluna da prévia já consome 400px.
-           Com 4 colunas os nomes dos setores quebravam em duas linhas. -->
-      <div class="grid gap-3 sm:grid-cols-2">
+      <!-- No passo Setor não há coluna de prévia: a grade usa a largura toda.
+           Quatro colunas só a partir de 1280px (com sete setores, três colunas
+           deixariam o último sozinho numa linha). -->
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         ${Object.values(SETORES)
           .map((setor) => {
             const selected = state.setorId === setor.id;
@@ -98,7 +98,7 @@ export function renderSetorStep(container) {
                   style="background:${setor.corDestaque}">
                   ${icon(setor.icone, { size: 21 })}
                 </span>
-                <span class="mb-1.5 inline-flex w-fit rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                <span class="mb-1.5 inline-flex w-fit rounded-full bg-slate-100 px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider text-slate-500">
                   ${setor.sigla}
                 </span>
                 <span class="font-fibra font-extrabold text-brand-deep">${setor.nome}</span>

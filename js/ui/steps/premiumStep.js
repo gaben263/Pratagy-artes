@@ -255,7 +255,7 @@ function montarPecas() {
         </span>
         <span class="min-w-0">
           <span class="block font-amiri text-[1.05rem] font-bold leading-tight ${sel ? 'text-[#102418] dark:text-[#e3ebdf]' : 'text-[#5E755A] dark:text-[#a9c1a6]'}">${p.nome}</span>
-          <span class="block truncate text-[11px] text-slate-500">${p.formato}</span>
+          <span class="block truncate text-xs text-slate-500">${p.formato}</span>
         </span>
       </button>`;
   }).join('');
@@ -601,7 +601,7 @@ export function renderPremiumStep(container) {
 
       <div class="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
         <form data-form class="pc-papel min-w-0 rounded-2xl px-4 py-6 sm:px-8 sm:py-8" onsubmit="return false"></form>
-        <aside class="lg:sticky lg:top-40">
+        <aside class="lg:sticky lg:top-20">
           <div data-previa class="flex max-h-[60vh] justify-center overflow-hidden rounded-2xl border-2 border-slate-200 bg-slate-100 p-3
             [&>canvas]:max-h-[calc(60vh-1.5rem)] [&>canvas]:w-auto [&>canvas]:max-w-full [&>canvas]:rounded [&>canvas]:shadow-md">
             <p class="py-16 text-sm text-slate-400">Carregando o cardápio…</p>

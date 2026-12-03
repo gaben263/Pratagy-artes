@@ -1,4 +1,4 @@
-import { getState, subscribe, hasUnsavedWork, resetApp } from './state.js';
+import { getState, subscribe, hasUnsavedWork, resetApp, goToStep, getStepOrder } from './state.js';
 import { renderStepper } from './ui/stepper.js';
 import { mountPreviewPanel, updatePreview } from './ui/previewPanel.js';
 import { ensureFontsReady } from './canvas/engine.js';
@@ -11,14 +11,13 @@ import { confirmModal } from './ui/common.js';
 import { renderSetorStep } from './ui/steps/setorStep.js';
 import { renderCatalogoStep } from './ui/steps/catalogoStep.js';
 import { renderFormatoStep } from './ui/steps/formatoStep.js';
-import { renderModeloStep } from './ui/steps/modeloStep.js';
 import { renderEdicaoStep } from './ui/steps/edicaoStep.js';
-import { renderPreviaStep } from './ui/steps/previaStep.js';
 import { renderDownloadStep } from './ui/steps/downloadStep.js';
 import { renderLazerStep } from './ui/steps/lazerStep.js';
 import { renderPremiumStep } from './ui/steps/premiumStep.js';
 import { renderFolhaStep } from './ui/steps/folhaStep.js';
 import { renderFolhaBottonStep } from './ui/steps/folhaBottonStep.js';
+import { configurarAtalhoPrevia } from './ui/atalhoPrevia.js';
 
 // Aquece a fonte e a biblioteca de pratos já na abertura da página, para que
 // nenhuma etapa do fluxo precise esperar por elas depois. A leitura do .docx
@@ -41,9 +40,7 @@ const STEP_RENDERERS = {
   setor: renderSetorStep,
   catalogo: renderCatalogoStep,
   formato: renderFormatoStep,
-  modelo: renderModeloStep,
   edicao: renderEdicaoStep,
-  previa: renderPreviaStep,
   download: renderDownloadStep,
   lazer: renderLazerStep,
   premium: renderPremiumStep,
@@ -72,6 +69,71 @@ novaPlacaBtn.addEventListener('click', async () => {
   if (ok) resetApp();
 });
 
+// Onde fica a prévia de cada passo, para o atalho "Ver prévia" do celular.
+// Passos sem prévia (setor, formato, catálogo) ficam de fora.
+const PREVIA_DO_PASSO = {
+  edicao: '#preview-container',
+  download: '#preview-container',
+  lazer: '[data-lazer-root] [data-previa]',
+  premium: '[data-premium-root] [data-previa]',
+  folha: '#step-container .folha-base',
+  folhaBotton: '#step-container .folha-base-bf',
+};
+
+// Sem prévia ao lado: o catálogo não tem Canvas, o editor do Lazer, o Premium
+// e as folhas A4 têm a própria prévia, e no Setor e no Formato ainda não há
+// arte para mostrar (o painel vazio só tomava um terço da tela).
+const PASSOS_SEM_PREVIA = ['setor', 'formato', 'catalogo', 'lazer', 'premium', 'folha', 'folhaBotton'];
+
+// ------------------------------------------------------------- histórico
+// Cada passo vira uma entrada no histórico do navegador: o "voltar" do
+// navegador e o gesto de voltar do celular andam um passo para trás, em vez de
+// sair do sistema (e perder a arte). `pilha` espelha os passos das entradas
+// desta visita, para o "Voltar" da própria tela reaproveitar a entrada anterior
+// em vez de empilhar uma nova.
+const pilha = [getState().step];
+let posicao = 0;
+let vindoDoHistorico = false;
+let ignorarProximoPop = false;
+history.replaceState({ passo: pilha[0], posicao }, '');
+
+function registrarNoHistorico() {
+  const passo = getState().step;
+  if (vindoDoHistorico) {
+    vindoDoHistorico = false;
+    pilha[posicao] = passo;
+    return;
+  }
+  if (pilha[posicao] === passo) return;
+  if (posicao > 0 && pilha[posicao - 1] === passo) {
+    posicao -= 1;
+    ignorarProximoPop = true;
+    history.back();
+    return;
+  }
+  pilha.length = posicao + 1;
+  pilha.push(passo);
+  posicao += 1;
+  history.pushState({ passo, posicao }, '');
+}
+
+window.addEventListener('popstate', (e) => {
+  if (ignorarProximoPop) {
+    ignorarProximoPop = false;
+    return;
+  }
+  const dados = e.state;
+  if (!dados?.passo) return;
+  posicao = dados.posicao ?? 0;
+  pilha[posicao] = dados.passo;
+  if (dados.passo === getState().step) return;
+  vindoDoHistorico = true;
+  // Um passo de outro caminho (depois de "Nova arte") volta para o começo.
+  goToStep(getStepOrder().includes(dados.passo) ? dados.passo : 'setor');
+  vindoDoHistorico = false;
+});
+
+// ------------------------------------------------------------- render
 let lastStepForScroll = null;
 
 function render() {
@@ -79,10 +141,7 @@ function render() {
   renderStepper(stepperEl);
   STEP_RENDERERS[state.step]?.(stepEl);
 
-  // O catálogo não tem Canvas para pré-visualizar, e o editor do Lazer e a folha
-  // A4 têm a própria prévia: neles a coluna da direita sai e o conteúdo ocupa a
-  // largura toda.
-  const semPrevia = ['catalogo', 'lazer', 'premium', 'folha', 'folhaBotton'].includes(state.step);
+  const semPrevia = PASSOS_SEM_PREVIA.includes(state.step);
   previewEl.classList.toggle('hidden', semPrevia);
   appGridEl.classList.toggle(CLASSE_COLUNA_PREVIA, !semPrevia);
   if (!semPrevia) updatePreview();
@@ -91,10 +150,34 @@ function render() {
   novaPlacaBtn.classList.toggle('hidden', !state.setorId);
   novaPlacaBtn.classList.toggle('flex', Boolean(state.setorId));
 
-  if (state.step !== lastStepForScroll) {
-    lastStepForScroll = state.step;
-    stepEl.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  // O renderer pode ter redirecionado para outro passo: vale o estado de agora.
+  const passo = getState().step;
+  configurarAtalhoPrevia(PREVIA_DO_PASSO[passo] || null);
+
+  if (passo !== lastStepForScroll) {
+    const primeiro = lastStepForScroll === null;
+    lastStepForScroll = passo;
+    registrarNoHistorico();
+    if (!primeiro) {
+      stepEl.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      focarTituloDoPasso();
+    }
   }
+}
+
+/**
+ * Leva o foco ao título do passo novo. O botão clicado sumiu com o render e o
+ * foco cairia no <body>: quem navega pelo teclado ou por leitor de tela
+ * recomeçaria do topo da página. Se o próprio passo já pôs o foco num campo
+ * (a busca da folha A4, por exemplo), ele fica onde está.
+ */
+function focarTituloDoPasso() {
+  const ativo = document.activeElement;
+  if (ativo && ativo !== document.body && document.contains(ativo)) return;
+  const titulo = stepEl.querySelector('h1');
+  if (!titulo) return;
+  titulo.setAttribute('tabindex', '-1');
+  titulo.focus({ preventScroll: true });
 }
 
 mountPreviewPanel(previewEl);

@@ -117,7 +117,7 @@ const DICA_CARD = 'As faixas crescem com o texto; se o nome for muito longo, ele
 function linhaColaborador(indice, colaborador, { forma, mostrarNumero, dica = DICA_CARD, comData = false }) {
   return `
     <div data-colaborador="${indice}" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      ${mostrarNumero ? `<p class="mb-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Colaborador ${indice + 1}</p>` : ''}
+      ${mostrarNumero ? `<p class="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">Colaborador ${indice + 1}</p>` : ''}
       <div class="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)]">
         <div data-foto-slot data-forma="${forma}"></div>
         <div class="space-y-3">
@@ -134,7 +134,7 @@ function linhaColaborador(indice, colaborador, { forma, mostrarNumero, dica = DI
               class="w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-semibold text-brand-deep outline-none transition-colors focus:border-brand-blue focus:ring-2 focus:ring-brand-light" />
           </label>
           ${comData ? campoData(colaborador) : ''}
-          <p class="text-[11px] leading-snug text-slate-400">${comData ? `${dica} A data entra na faixa do setor, ao lado dele.` : dica}</p>
+          <p class="text-xs leading-snug text-slate-400">${comData ? `${dica} A data entra na faixa do setor, ao lado dele.` : dica}</p>
         </div>
       </div>
     </div>
@@ -252,7 +252,7 @@ function camposPlantao(state) {
           </select>
         </label>
       </div>
-      <p class="mt-2 text-[11px] leading-snug text-slate-400">A data entra ao lado do calendário e o tipo ao lado do relógio, como já estão na arte.</p>
+      <p class="mt-2 text-xs leading-snug text-slate-400">A data entra ao lado do calendário e o tipo ao lado do relógio, como já estão na arte.</p>
     </div>
   `;
 }
