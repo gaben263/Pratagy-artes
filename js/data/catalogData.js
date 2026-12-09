@@ -221,6 +221,16 @@ const ITENS = [
     tags: ['poço', 'poço 02', 'água', 'proibido', 'entrada', 'área restrita', 'segurança'],
   },
   {
+    id: 'proibido-estacionar',
+    categoria: 'manutencao',
+    titulo: 'Proibido Estacionar',
+    size: 'A4 Horizontal',
+    largura: 3508,
+    altura: 2480,
+    arquivoOriginal: 'Pratagy - Placa Proibido Estacionar - A4 Horizontal.png',
+    tags: ['proibido estacionar', 'estacionamento', 'estacionar', 'carro', 'veículo', 'vaga', 'garagem', 'trânsito', 'proibido'],
+  },
+  {
     id: 'quadro-bomba-ete',
     categoria: 'manutencao',
     titulo: 'Quadro Bomba ETE',
