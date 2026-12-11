@@ -88,6 +88,9 @@ export const textoNaPlaca = (texto, maiusculas) => {
   return maiusculas ? limpo.toLocaleUpperCase('pt-BR') : limpo;
 };
 
+/** Junta as partes com espaço, menos depois de uma barra ("Padaria/" + "Confeitaria"). */
+const juntar = (partes) => partes.reduce((acc, t) => (acc && !acc.endsWith('/') ? `${acc} ${t}` : acc + t), '');
+
 /**
  * Melhor divisão das palavras em `k` linhas: a que deixa a linha mais larga o
  * mais estreita possível (as palavras nunca são partidas). Poucas palavras por
@@ -95,7 +98,7 @@ export const textoNaPlaca = (texto, maiusculas) => {
  */
 function dividir(palavras, k, largura) {
   const n = palavras.length;
-  const larg = (i, j) => largura(palavras.slice(i, j).join(' '));
+  const larg = (i, j) => largura(juntar(palavras.slice(i, j)));
   // melhor[j][l] = { max, corte } para as j primeiras palavras em l linhas
   const melhor = Array.from({ length: n + 1 }, () => Array(k + 1).fill(null));
   melhor[0][0] = { max: 0, corte: -1 };
@@ -112,7 +115,7 @@ function dividir(palavras, k, largura) {
   const linhas = [];
   for (let j = n, l = k; l > 0; l--) {
     const { corte } = melhor[j][l];
-    linhas.unshift(palavras.slice(corte, j).join(' '));
+    linhas.unshift(juntar(palavras.slice(corte, j)));
     j = corte;
   }
   return { linhas, max: melhor[n][k].max };
@@ -124,7 +127,8 @@ function dividir(palavras, k, largura) {
  * original (1 = mesmo tamanho do "DIRETORIA" do modelo).
  */
 function encaixar(ctx, texto) {
-  const palavras = texto.split(' ').filter(Boolean);
+  // A barra é um ponto de quebra permitido: "Presidência/Jurídico" pode virar duas linhas.
+  const palavras = texto.split(' ').filter(Boolean).flatMap((p) => p.split(/(?<=\/)(?=.)/));
   const fonte = (c) => `${PESO} ${c}px ${FONTE}`;
   ctx.font = fonte(CORPO_MAX);
   const largura = (t) => ctx.measureText(t).width;
