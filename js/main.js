@@ -17,6 +17,7 @@ import { renderLazerStep } from './ui/steps/lazerStep.js';
 import { renderPremiumStep } from './ui/steps/premiumStep.js';
 import { renderFolhaStep } from './ui/steps/folhaStep.js';
 import { renderFolhaBottonStep } from './ui/steps/folhaBottonStep.js';
+import { renderPlacasStep } from './ui/steps/placasStep.js';
 import { configurarAtalhoPrevia } from './ui/atalhoPrevia.js';
 
 // Aquece a fonte e a biblioteca de pratos já na abertura da página, para que
@@ -46,6 +47,7 @@ const STEP_RENDERERS = {
   premium: renderPremiumStep,
   folha: renderFolhaStep,
   folhaBotton: renderFolhaBottonStep,
+  placas: renderPlacasStep,
 };
 
 const stepperEl = document.getElementById('stepper-container');
@@ -78,12 +80,13 @@ const PREVIA_DO_PASSO = {
   premium: '[data-premium-root] [data-previa]',
   folha: '#step-container .folha-base',
   folhaBotton: '#step-container .folha-base-bf',
+  placas: '[data-placas-root] [data-previa]',
 };
 
 // Sem prévia ao lado: o catálogo não tem Canvas, o editor do Lazer, o Premium
 // e as folhas A4 têm a própria prévia, e no Setor e no Formato ainda não há
 // arte para mostrar (o painel vazio só tomava um terço da tela).
-const PASSOS_SEM_PREVIA = ['setor', 'formato', 'catalogo', 'lazer', 'premium', 'folha', 'folhaBotton'];
+const PASSOS_SEM_PREVIA = ['setor', 'formato', 'catalogo', 'lazer', 'premium', 'folha', 'folhaBotton', 'placas'];
 
 // ------------------------------------------------------------- histórico
 // Cada passo vira uma entrada no histórico do navegador: o "voltar" do

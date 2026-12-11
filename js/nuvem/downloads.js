@@ -17,7 +17,7 @@ import { usuarioAtual, idComputador } from './identidade.js';
 const fila = criarFila({ chave: 'pratagy-downloads-pendentes', acao: 'downloads.registrar', lote: 100, max: 1000 });
 
 /** Setores cujo texto da peça pode ir para o registro. */
-const CONTEUDO_PERMITIDO = new Set(['ab', 'manutencao', 'acquapark', 'lazer']);
+const CONTEUDO_PERMITIDO = new Set(['ab', 'manutencao', 'acquapark', 'lazer', 'placas']);
 
 export const enviarDownloadsPendentes = () => fila.enviarPendentes();
 export const downloadsPendentes = () => fila.pendentes().length;

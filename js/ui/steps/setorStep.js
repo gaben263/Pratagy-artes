@@ -12,6 +12,7 @@ const DESCRICOES = {
   acquapark: 'Comunicados do parque aquático para WhatsApp e murais.',
   rh: 'Comunicados, avisos e convites internos, mais as peças com foto: Talento do Mês, Aniversariantes, Destaque, Bem Vindos e Plantão.',
   lazer: 'Programação mensal de lazer: shows, música ao vivo, piscina, fitness, infantil, bingo e cinema, para impressão e TV.',
+  placas: 'Placas de porta das salas: digite o nome e baixe em PDF no tamanho real, uma ou várias de uma vez.',
   blackfriday: 'Cards de comemoração dos vendedores (meta batida e valor já vendido, nas versões normal e dourada, meta com ajuda e Top 3) e bottons e retratos A4 com a foto dos colaboradores.',
 };
 
@@ -20,6 +21,8 @@ function resumoDoSetor(setor) {
   const artes = CATALOGO.filter((item) => item.categoria === setor.categoriaCatalogo).length;
 
   const formatos = setor.formatos.length;
+
+  if (setor.fluxo === 'placas') return { iconName: 'ruler', texto: 'Placa de porta 36,5 × 12,5 cm' };
 
   if (setor.fluxo === 'catalogo') {
     // Catálogo com vários formatos no gerador (A&B) anuncia as duas modalidades.

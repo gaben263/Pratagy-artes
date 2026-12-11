@@ -296,6 +296,21 @@ export const SETORES = {
   },
 };
 
+// Placas Gerais: placa de porta das salas (36,5 × 12,5 cm). Um passo só: o nome
+// é digitado, a placa se redesenha ao lado e sai em PDF, uma a uma ou em lote.
+// O modelo e as medidas ficam em js/placas/placa.js.
+SETORES.placas = {
+  id: 'placas',
+  nome: 'Placas Gerais',
+  sigla: 'PLACAS',
+  corDestaque: '#0F69A3',
+  icone: 'placas',
+  fluxo: 'placas',
+  permiteTraducao: false,
+  titleCase: false,
+  formatos: [],
+};
+
 export function getSetor(setorId) {
   return SETORES[setorId] || null;
 }

@@ -27,6 +27,8 @@ const FLUXO_PREMIUM = ['setor', 'catalogo', 'premium'];
 // Botton da Black Friday: o gerador normal, com a folha A4 de bottons de pessoas
 // diferentes como passo final (alcançável só depois de pôr o primeiro nela).
 const FLUXO_BOTTON = [...FLUXO_GERADOR, 'folhaBotton'];
+// Placas Gerais: digitar o nome, ver a placa e baixar (um passo, com lote).
+const FLUXO_PLACAS = ['setor', 'placas'];
 
 export const STEP_LABELS = {
   setor: 'Setor',
@@ -35,6 +37,7 @@ export const STEP_LABELS = {
   folha: 'Montar folha',
   premium: 'Premium Class',
   folhaBotton: 'Folha A4',
+  placas: 'Placas',
   formato: 'Formato',
   edicao: 'Texto',
   download: 'Baixar',
@@ -109,6 +112,8 @@ export function getStepOrder(s = state) {
   const setor = getSetor(s.setorId);
   if (!setor) return FLUXO_GERADOR;
 
+  if (setor.fluxo === 'placas') return FLUXO_PLACAS;
+
   if (setor.fluxo === 'catalogo') {
     if (s.modo === 'lazer') return FLUXO_LAZER;
     if (s.modo === 'folha') return FLUXO_FOLHA;
@@ -122,6 +127,7 @@ export function getStepOrder(s = state) {
 
 /** Primeiro passo depois da escolha do setor. */
 export function primeiroPasso(setor) {
+  if (setor.fluxo === 'placas') return 'placas';
   return setor.fluxo === 'catalogo' ? 'catalogo' : 'formato';
 }
 

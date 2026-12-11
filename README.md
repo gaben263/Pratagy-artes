@@ -1,6 +1,6 @@
 # Sistema de Artes — Pratagy
 
-Sistema interno de artes oficiais do Pratagy Beach. Sete módulos:
+Sistema interno de artes oficiais do Pratagy Beach. Oito módulos:
 
 | Módulo | O que faz |
 |---|---|
@@ -11,6 +11,7 @@ Sistema interno de artes oficiais do Pratagy Beach. Sete módulos:
 | **RH** | Três peças 1080×1440 px: **Atenção** (comunicado só-texto), **Talento do Mês** (foto no polaroid + nome e setor) e **Aniversariantes do Dia** (de 1 a 9 colaboradores com foto circular, distribuídos automaticamente, com a data do aniversário ao lado do setor). Fotos e nomes ficam só em memória — recarregar apaga (LGPD) |
 | **Esportes e Lazer** | Programação mensal de lazer (shows, música ao vivo, piscina, fitness, bingo, cinema, programação infantil de 4 a 6 e de 7 a 12 anos e os eventos do mês: Solstício, Sunset, H3Samba, Festa das Cores, Festa da Espuma, Cine Praia, Circuito Kids, Dance Party, Papai Noel no Pratagy), em A4 para impressão e nos formatos de tela (TV vertical e horizontal, stories, feed). O catálogo do mês é desenhado na hora com a programação do editor; peças de tela baixam só a imagem, as A4 também em PDF |
 | **Black Friday** | Seis cards 1080×1440 px de comemoração de vendedor da campanha 2026: **Já Vendi** (vendedor + conquista de 50K a 2MI), **Já Vendi Dourado** (o mesmo na arte dourada), **Meta Batida**, **Meta Batida Dourado** (a mesma comemoração na arte dourada), **Meta com Ajuda** (vendedor + o colega que ajudou) e **Top 3**. Meta Batida, Meta Batida Dourado e Meta com Ajuda têm o nível da meta: "META BATIDA!", "SUPER META BATIDA!" ou "MEGA META BATIDA!". Vendedor escolhido num seletor com foto; a foto já vem enquadrada no rosto. E o **Botton** (6,5 cm, para impressão): foto do colaborador na moldura de lâmpadas + nome livre numa pílula dourada, um arquivo por botton ou vários colaboradores na mesma folha A4. E o **Retrato** (A4): a foto do colaborador na moldura de retratos da campanha, com o nome na pílula dourada |
+| **Placas Gerais** | Placa de porta das salas (36,5 × 12,5 cm): digita o nome, vê a placa na hora e baixa em PDF no tamanho real. Vários nomes vão para um lote, baixado num PDF só (uma placa por página) ou num ZIP com um PDF por placa |
 
 > Cada setor mostra uma categoria só, definida em `categoriaCatalogo`. `fluxo: 'catalogo'` abre
 > direto na busca; `fluxo: 'gerador'` (Acqua Park) vai direto para o Canvas. Hospitalidade e A&B
@@ -18,6 +19,17 @@ Sistema interno de artes oficiais do Pratagy Beach. Sete módulos:
 > num caso, a identificação de prato no outro.
 
 > Os IDs internos dos dois módulos renomeados continuam `manutencao` (Institucionais Gerais) e `governanca` (Hospitalidade): eles indexam os caminhos dos assets e o cache já gravado no navegador dos usuários. Só os nomes de interface mudaram.
+
+## Placas Gerais
+
+Modelo e medidas em `js/placas/placa.js`; a tela em `js/ui/steps/placasStep.js`.
+
+- **Origem:** `_Sistema de Placas - EDIT/Placas Portas Salas ADM` (Illustrator). O PDF tem 365 × 125 mm e **nenhuma margem de impressão**: sem sangria e sem marcas de corte (MediaBox = TrimBox = BleedBox). O arquivo gerado tem o mesmo tamanho.
+- **Fundo:** `assets/images/placas/porta-salas.png` é o PDF renderizado em 300 DPI (4311 × 1476 px) sem o texto. A faixa de 1,9 mm na borda esquerda, onde o retângulo de fundo do .ai não chegava, foi preenchida com a cor do fundo.
+- **Texto:** Fibra One UltraBold, #0F69A3, até 101,8 pt (o corpo do "DIRETORIA" original), centralizado nos mesmos eixos do modelo. A área de escrita vai de 110 a 333,2 mm na largura e de 27,3 a 88 mm na altura (10 mm depois do logo, 7 mm antes das ondas). Nome longo quebra em até 4 linhas ou diminui; abaixo de 50% do corpo aparece um aviso, sem bloquear.
+- **Lote:** fica salvo no navegador (localStorage), nomes de salas não são dados pessoais.
+
+Se o designer mudar o modelo, renderize o PDF novo sem o texto no mesmo tamanho e substitua o PNG; se o texto mudar de posição, ajuste `EIXO_X`, `EIXO_Y` e `AREA_MM`.
 
 ## Como rodar
 
