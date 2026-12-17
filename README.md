@@ -186,23 +186,23 @@ degustação (A4 deitado, dois por folha), petisco (15×21 cm) e cartela de bebi
 
 Para trocar um fundo, exporte do PSD sem as camadas de texto no mesmo tamanho e substitua o JPG.
 
-## Cartão de avaliação Google e Tripadvisor (A&B)
+## Placa de avaliação Google e Tripadvisor (A&B)
 
-No catálogo de A&B, o cartão "Cartão de avaliação Google e Tripadvisor" abre o editor do cartão de mesa
-de 5×9 cm. O título e a mensagem são editáveis e valem para os dois cartões; o QR code de cada
-plataforma é fixo.
+No catálogo de A&B, o cartão "Placa de avaliação Google e Tripadvisor" abre o editor da placa A4, uma
+folha por plataforma. O título e a mensagem são editáveis e valem para as duas placas; o QR code de
+cada plataforma é fixo.
 
-- `js/ab/avaliacao.js`: desenho em Canvas a 600 DPI sobre `assets/ab/avaliacao/fundo-*.png`.
+- `js/ab/avaliacao.js`: desenho em Canvas a 300 DPI (2480×3508).
 - `js/ui/steps/avaliacaoStep.js`: o editor.
-- Os fundos são as páginas do PDF original sem os textos e sem o logo antigo do grupo, com as marcas de
-  corte. O logo atual (`logo-grupo.png`) é desenhado por cima.
-- O PDF para a gráfica sai como o original: uma página de 73,3×113,3 mm por cartão, com marcas de
-  corte. O PNG é só o cartão.
-- A folha A4 para imprimir no resort é deitada, com 10 cartões (5 × 2) encostados e marcas de corte
-  vetoriais. Com os dois cartões marcados, sai uma página de cada (dá para imprimir frente e verso).
-  Em pé caberiam 12, mas as marcas laterais cairiam na margem que a impressora não imprime.
+- A arte original era um cartão de 5×9 cm. A placa é esse cartão ampliado 3,3 vezes (90 mm × 3,3 =
+  297 mm): a altura bate e as proporções verticais se mantêm; a largura que sobra vira margem.
+- De `assets/ab/avaliacao/`: a caixa branca com o QR code (`qr-*.png`) e o ícone de cada plataforma
+  (`icone-*.png`), renderizados do PDF original já no tamanho do A4, e o logo atual do grupo
+  (`logo-grupo.png`). A faixa azul e a onda verde são redesenhadas em vetor com as curvas do PDF.
+- Downloads: PDF A4 com uma página por placa marcada, e PNG A4.
 
-Se um QR code mudar, gere o fundo de novo a partir do PDF novo e confira se ele ainda é lido.
+Se um QR code mudar, renderize de novo a caixa do QR a partir do PDF novo (990 DPI, que dá 300 DPI no
+A4) e confira se ele ainda é lido.
 
 ## Virando o mês em Esportes e Lazer
 

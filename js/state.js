@@ -24,7 +24,7 @@ const FLUXO_LAZER = ['setor', 'catalogo', 'lazer'];
 const FLUXO_FOLHA = ['setor', 'catalogo', 'folha'];
 // A&B: do catálogo para o editor dos cardápios do Premium Class (js/premium/).
 const FLUXO_PREMIUM = ['setor', 'catalogo', 'premium'];
-// A&B: do catálogo para o cartão de avaliação do Google e do Tripadvisor (js/ab/avaliacao.js).
+// A&B: do catálogo para a placa de avaliação do Google e do Tripadvisor (js/ab/avaliacao.js).
 const FLUXO_AVALIACAO = ['setor', 'catalogo', 'avaliacao'];
 // Botton da Black Friday: o gerador normal, com a folha A4 de bottons de pessoas
 // diferentes como passo final (alcançável só depois de pôr o primeiro nela).
@@ -38,7 +38,7 @@ export const STEP_LABELS = {
   lazer: 'Editar programação',
   folha: 'Montar folha',
   premium: 'Premium Class',
-  avaliacao: 'Cartão de avaliação',
+  avaliacao: 'Placa de avaliação',
   folhaBotton: 'Folha A4',
   placas: 'Placas',
   formato: 'Formato',

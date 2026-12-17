@@ -185,8 +185,8 @@ function cardPremium(acao, { ultimo = true } = {}) {
 }
 
 /**
- * Entrada do cartão de avaliação: a miniatura mostra os dois cartões de verdade
- * (Google e Tripadvisor), que é como a equipe os reconhece na mesa.
+ * Entrada da placa de avaliação: a miniatura mostra as duas placas de verdade
+ * (Google e Tripadvisor), que é como a equipe as reconhece na mesa.
  */
 function cardAvaliacao(setor, acao) {
   return `
@@ -194,7 +194,7 @@ function cardAvaliacao(setor, acao) {
       class="group mb-6 flex w-full items-center gap-3.5 rounded-2xl border-2 bg-white p-4 text-left shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md
         focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
       style="border-color:${setor.corDestaque}33">
-      <img src="assets/ab/avaliacao/miniatura.png" alt="" width="196" height="168" class="h-12 w-auto shrink-0 sm:h-14" />
+      <img src="assets/ab/avaliacao/miniatura.png" alt="" width="248" height="168" class="h-12 w-auto shrink-0 sm:h-14" />
       <span class="min-w-0 flex-1">
         <span class="block font-fibra font-extrabold text-brand-deep">${acao.titulo}</span>
         <span class="block text-xs text-slate-500">${acao.descricao}</span>

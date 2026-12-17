@@ -1,39 +1,39 @@
-// Cartão de avaliação do Google e do Tripadvisor (A&B, 5×9 cm).
+// Placa de avaliação do Google e do Tripadvisor (A&B, folha A4).
 //
-// Arte original: "Placa de Avaliação Trip e Google" (dez/2026), um PDF de duas
-// páginas com marcas de corte, cada uma com o cartão de 50×90 mm no meio de uma
-// página de 73,3×113,3 mm. Os fundos (assets/ab/avaliacao) são essas páginas a
-// 600 DPI sem os textos e sem o logo antigo do grupo; o QR code, a onda e o
-// ícone de cada plataforma ficam como estavam. Os dois QR codes foram lidos de
-// volta depois da conversão: bit.ly/4f2Nb1n (Google) e bit.ly/49x8iYz
-// (Tripadvisor).
+// Arte original: "Placa de Avaliação Trip e Google" (dez/2026), um cartão de
+// 5×9 cm com marcas de corte. A pedido do A&B ela sai em A4, uma folha por
+// plataforma, com o mesmo desenho:
 //
-// Por cima vão o logo atual do Grupo Pratagy (com o Traíras Hotel) e os dois
-// textos editáveis, em Fibra One como no original:
-//   - título: UltraBold, sempre em caixa alta, 105,5 px com entrelinha de 106 px;
-//   - mensagem: Regular 79,5 px, entrelinha de 100 px; *entre asteriscos* sai em
-//     negrito, como o "QR code" do original.
-// Medidas em pixels da página a 600 DPI, tiradas do PDF.
+//   A folha é o cartão ampliado 3,3 vezes (90 mm × 3,3 = 297 mm), então a
+//   altura bate e todas as proporções verticais do original se mantêm. Os
+//   45 mm a mais de largura viram margem: a faixa azul e a onda vão de ponta a
+//   ponta e os textos podem ter linhas mais longas antes de encolher.
 //
+// O que vem do PDF original, renderizado já no tamanho do A4 (300 DPI):
+// a caixa branca com o QR code de cada plataforma (lidos de volta depois da
+// conversão: bit.ly/4f2Nb1n e bit.ly/49x8iYz) e o ícone do Google e do
+// Tripadvisor (assets/ab/avaliacao). A faixa azul e a onda verde são
+// redesenhadas em vetor com as mesmas curvas do PDF; o logo é o atual do Grupo
+// Pratagy, com o Traíras Hotel.
+//
+// Textos editáveis, em Fibra One como no original:
+//   - título: UltraBold, sempre em caixa alta;
+//   - mensagem: Regular; *entre asteriscos* sai em negrito, como o "QR code".
 // Texto longo quebra a linha; se ainda não couber no espaço (entre a onda e o
 // QR, entre o QR e o ícone), tudo encolhe junto até 60% e, abaixo disso, o
 // download é bloqueado.
 
-export const DPI = 600;
-export const PAGINA_MM = { w: 73.283, h: 113.283 }; // igual ao PDF original
-export const PAGINA = { w: 1732, h: 2676 };
-export const CARTAO = { x: 275, y: 275, w: 1181, h: 2126 }; // 50×90 mm, dentro das marcas de corte
+export const DPI = 300;
+export const PAGINA_MM = { w: 210, h: 297 };
+export const PAGINA = { w: 2480, h: 3508 };
 
 export const PLATAFORMAS = [
-  {
-    id: 'google',
-    nome: 'Google',
-    fundo: 'assets/ab/avaliacao/fundo-google.png',
-  },
+  { id: 'google', nome: 'Google', qr: 'assets/ab/avaliacao/qr-google.png', icone: 'assets/ab/avaliacao/icone-google.png' },
   {
     id: 'tripadvisor',
     nome: 'Tripadvisor',
-    fundo: 'assets/ab/avaliacao/fundo-tripadvisor.png',
+    qr: 'assets/ab/avaliacao/qr-tripadvisor.png',
+    icone: 'assets/ab/avaliacao/icone-tripadvisor.png',
   },
 ];
 
@@ -43,34 +43,49 @@ export const PADRAO = {
 };
 
 const AZUL = '#0A5CA6';
+const VERDE = '#8BC63F';
+const CINZA = '#E9EAE9';
 const FONTE = '"Fibra One"';
 const MINIMO = 0.6;
-const CX = CARTAO.x + CARTAO.w / 2;
 
-const LOGO = {
-  src: 'assets/ab/avaliacao/logo-grupo.png',
-  largura: 800,
-  centroY: 546,
+const MM = DPI / 25.4; // px por mm
+const CX = PAGINA.w / 2;
+/** Posição no cartão original (pt do PDF, a partir do topo do cartão) → px do A4. */
+const ESCALA = 3.3;
+const doCartao = (pt) => pt * (25.4 / 72) * ESCALA * MM;
+
+// Onda: no PDF, meio período de 18,645 pt; a borda de cima vai de 61,63 a
+// 67,85 pt do topo do cartão e a de baixo de 65,48 a 71,7 pt.
+const ONDA = {
+  meio: doCartao(18.645),
+  cimaCrista: doCartao(61.63),
+  cimaVale: doCartao(67.85),
+  baixoCrista: doCartao(65.48),
+  baixoVale: doCartao(71.7),
 };
+
+const LOGO = { src: 'assets/ab/avaliacao/logo-grupo.png', largura: 128 * MM, centroY: 36.5 * MM };
+const QR = { y: doCartao(116.27), lado: doCartao(74.67) };
+const ICONE = { y: doCartao(226), lado: doCartao(24) };
 
 // Zonas livres (y) e o centro que o texto ocupa no original.
 const TITULO = {
-  px: 105.5,
-  linha: 106,
+  px: 174,
+  linha: 175,
   peso: 750,
-  topo: 905,
-  base: 1212,
-  centro: 1068,
-  largura: 940,
+  topo: ONDA.baixoVale + 5.5 * MM,
+  base: QR.y - 5 * MM,
+  centro: 110.9 * MM,
+  largura: 170 * MM,
   espaco: 0,
 };
 const MENSAGEM = {
-  px: 79.5,
-  linha: 100,
-  topo: 1900,
-  base: 2150,
-  centro: 2021,
-  largura: 900,
+  px: 131,
+  linha: 165,
+  topo: QR.y + QR.lado + 5 * MM,
+  base: ICONE.y - 1 * MM,
+  centro: 244 * MM,
+  largura: 160 * MM,
 };
 const ALTURA_CAIXA = 0.757; // altura das maiúsculas da Fibra One / corpo
 const DESCENDENTE = 0.22;
@@ -235,7 +250,7 @@ function desenharTitulo(ctx, texto, rel) {
     ctx.letterSpacing = '0px';
     return;
   }
-  rel.erros.push('O título não cabe no cartão. Escreva menos palavras.');
+  rel.erros.push('O título não cabe na folha. Escreva menos palavras.');
   rel.campos.push('titulo');
 }
 
@@ -269,101 +284,77 @@ function desenharMensagem(ctx, texto, rel) {
     });
     return;
   }
-  rel.erros.push('A mensagem não cabe no cartão. Escreva menos palavras.');
+  rel.erros.push('A mensagem não cabe na folha. Escreva menos palavras.');
   rel.campos.push('mensagem');
 }
 
 // --------------------------------------------------------------- desenho
+/** Faixa azul e onda verde de ponta a ponta, com uma crista no meio da folha. */
+function desenharOnda(ctx) {
+  const { meio } = ONDA;
+  let x0 = CX;
+  while (x0 > 0) x0 -= 2 * meio;
+  // borda (crista → vale → crista…) de x0 até passar da folha
+  const borda = (crista, vale, ida = true) => {
+    const pts = [];
+    for (let x = x0, emCrista = true; x < PAGINA.w + 2 * meio; x += meio, emCrista = !emCrista) pts.push([x, emCrista ? crista : vale]);
+    if (!ida) pts.reverse();
+    return pts;
+  };
+  const curva = (pts, inicio) => {
+    if (inicio) ctx.lineTo(...pts[0]);
+    for (let i = 1; i < pts.length; i++) {
+      const [xa, ya] = pts[i - 1];
+      const [xb, yb] = pts[i];
+      const mx = (xa + xb) / 2;
+      ctx.bezierCurveTo(mx, ya, mx, yb, xb, yb);
+    }
+  };
+  const cima = borda(ONDA.cimaCrista, ONDA.cimaVale);
+  const fim = cima[cima.length - 1][0];
+
+  ctx.fillStyle = AZUL;
+  ctx.beginPath();
+  ctx.moveTo(x0, 0);
+  curva(cima, true);
+  ctx.lineTo(fim, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = VERDE;
+  ctx.beginPath();
+  ctx.moveTo(...cima[0]);
+  curva(cima, false);
+  const baixo = borda(ONDA.baixoCrista, ONDA.baixoVale, false);
+  curva(baixo, true);
+  ctx.closePath();
+  ctx.fill();
+}
+
 /**
- * Desenha a página inteira (cartão + marcas de corte) de uma plataforma.
- * @returns {Promise<{reducoes: {campo: string, fator: number}[], erros: string[]}>}
+ * Desenha a folha A4 de uma plataforma.
+ * @returns {Promise<{reducoes: {campo: string, fator: number}[], erros: string[], campos: string[]}>}
  */
 export async function desenharAvaliacao(canvas, plataformaId, dados) {
   const plat = PLATAFORMAS.find((p) => p.id === plataformaId) || PLATAFORMAS[0];
-  const [fundo, logo] = await Promise.all([imagem(plat.fundo), imagem(LOGO.src), carregarFontesAvaliacao()]);
+  const [logo, qr, icone] = await Promise.all([imagem(LOGO.src), imagem(plat.qr), imagem(plat.icone), carregarFontesAvaliacao()]);
   canvas.width = PAGINA.w;
   canvas.height = PAGINA.h;
   const ctx = canvas.getContext('2d');
-  ctx.drawImage(fundo, 0, 0, PAGINA.w, PAGINA.h);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.fillStyle = CINZA;
+  ctx.fillRect(0, 0, PAGINA.w, PAGINA.h);
+  desenharOnda(ctx);
 
   const lh = (LOGO.largura * logo.naturalHeight) / logo.naturalWidth;
   ctx.drawImage(logo, CX - LOGO.largura / 2, LOGO.centroY - lh / 2, LOGO.largura, lh);
+  ctx.drawImage(qr, CX - QR.lado / 2, QR.y, QR.lado, QR.lado);
+  ctx.drawImage(icone, CX - ICONE.lado / 2, ICONE.y, ICONE.lado, (ICONE.lado * icone.naturalHeight) / icone.naturalWidth);
 
   const rel = { reducoes: [], erros: [], campos: [] }; // campos: os que não couberam
   desenharTitulo(ctx, dados.titulo, rel);
   desenharMensagem(ctx, dados.mensagem, rel);
   return rel;
-}
-
-/** Só o cartão, sem as marcas de corte (para PNG e miniaturas). */
-export function recortarCartao(pagina) {
-  const c = document.createElement('canvas');
-  c.width = CARTAO.w;
-  c.height = CARTAO.h;
-  c.getContext('2d').drawImage(pagina, CARTAO.x, CARTAO.y, CARTAO.w, CARTAO.h, 0, 0, CARTAO.w, CARTAO.h);
-  return c;
-}
-
-// ------------------------------------------------------------ folha A4
-// A4 deitado com 10 cartões (5 × 2) encostados, para cortar com régua ou
-// guilhotina: 6 cortes verticais e 3 horizontais servem a todos. Em pé caberiam
-// 12 (4 × 3), mas sobrariam só 5 mm de margem lateral, e as marcas dos cortes
-// horizontais cairiam na faixa que a maioria das impressoras não imprime.
-// Deitado, as margens são de 23,5 mm e 15 mm.
-//
-// Cada cartão entra como imagem a 600 DPI (a mesma imagem reaproveitada nas 10
-// posições, então o arquivo não fica 10 vezes maior) e as marcas de corte são
-// linhas vetoriais. Com os dois cartões marcados sai uma página de cada: dá
-// para imprimir só a frente ou frente e verso (a grade é centralizada, então o
-// verso cai no lugar).
-export const FOLHA = { w: 297, h: 210, colunas: 5, linhas: 2, cartaoW: 50, cartaoH: 90 };
-export const CARTOES_POR_FOLHA = FOLHA.colunas * FOLHA.linhas;
-
-/**
- * Monta o PDF da folha A4: uma página por plataforma, com 10 cartões iguais.
- * @param {object} dados        título e mensagem
- * @param {string[]} plataformas ids, na ordem das páginas
- */
-export async function pdfFolhaA4(dados, plataformas) {
-  const { jsPDF } = window.jspdf;
-  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-  const gw = FOLHA.colunas * FOLHA.cartaoW;
-  const gh = FOLHA.linhas * FOLHA.cartaoH;
-  const x0 = (FOLHA.w - gw) / 2;
-  const y0 = (FOLHA.h - gh) / 2;
-  const pagina = document.createElement('canvas');
-
-  for (const [i, id] of plataformas.entries()) {
-    const rel = await desenharAvaliacao(pagina, id, dados);
-    if (rel.erros.length) throw new Error(rel.erros[0]);
-    if (i) pdf.addPage('a4', 'landscape');
-    const img = recortarCartao(pagina).toDataURL('image/jpeg', 0.95);
-    for (let l = 0; l < FOLHA.linhas; l++) {
-      for (let c = 0; c < FOLHA.colunas; c++) {
-        pdf.addImage(img, 'JPEG', x0 + c * FOLHA.cartaoW, y0 + l * FOLHA.cartaoH, FOLHA.cartaoW, FOLHA.cartaoH, `cartao-${id}`, 'FAST');
-      }
-    }
-    marcasDeCorte(pdf, x0, y0, gw, gh);
-  }
-  return pdf;
-}
-
-/** Marcas fora da grade, na direção de cada linha de corte, com 2 mm de folga. */
-function marcasDeCorte(pdf, x0, y0, gw, gh) {
-  const folga = 2;
-  const comp = 6;
-  pdf.setDrawColor(0);
-  pdf.setLineWidth(0.15);
-  for (let c = 0; c <= FOLHA.colunas; c++) {
-    const x = x0 + c * FOLHA.cartaoW;
-    pdf.line(x, y0 - folga - comp, x, y0 - folga);
-    pdf.line(x, y0 + gh + folga, x, y0 + gh + folga + comp);
-  }
-  for (let l = 0; l <= FOLHA.linhas; l++) {
-    const y = y0 + l * FOLHA.cartaoH;
-    pdf.line(x0 - folga - comp, y, x0 - folga, y);
-    pdf.line(x0 + gw + folga, y, x0 + gw + folga + comp, y);
-  }
 }
 
 // ---------------------------------------------------------------- rascunho

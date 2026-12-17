@@ -1,8 +1,8 @@
-// Editor do cartão de avaliação do Google e do Tripadvisor (A&B, 5×9 cm).
+// Editor da placa de avaliação do Google e do Tripadvisor (A&B, folha A4).
 //
-// O formulário imita o cartão: o cinza dele, a faixa azul com a onda verde e o
-// logo do grupo no topo, e os dois textos na letra da impressão. Os dois
-// cartões levam o mesmo texto; a prévia mostra os dois lado a lado e cada um
+// O formulário imita a placa: o cinza dela, a faixa azul com a onda verde e o
+// logo do grupo no topo, e os dois textos na letra da impressão. As duas
+// placas levam o mesmo texto; a prévia mostra as duas lado a lado e cada uma
 // pode entrar ou não no download.
 //
 // Como nos editores do Lazer e do Premium, o passo monta o próprio DOM e o
@@ -19,10 +19,7 @@ import {
   PLATAFORMAS,
   PADRAO,
   PAGINA_MM,
-  CARTOES_POR_FOLHA,
-  pdfFolhaA4,
   desenharAvaliacao,
-  recortarCartao,
   carregarAvaliacao,
   salvarAvaliacao,
 } from '../../ab/avaliacao.js';
@@ -33,28 +30,36 @@ let salvoEm = null;
 const incluir = new Set(PLATAFORMAS.map((p) => p.id));
 let relatorio = { reducoes: [], erros: [] };
 let geracao = 0;
+const trabalho = document.createElement('canvas');
 
 // ------------------------------------------------------------------ prévia
 const desenharPrevia = debounce(async () => {
   const minha = ++geracao;
   try {
-    const pagina = document.createElement('canvas');
     let rel = { reducoes: [], erros: [] };
     for (const p of PLATAFORMAS) {
-      rel = await desenharAvaliacao(pagina, p.id, dados);
+      // A folha inteira (2480×3508) é desenhada numa tela de trabalho só; a
+      // prévia recebe uma cópia de 640 px, nítida mesmo em telas de alta
+      // densidade e sem guardar duas folhas A4 na memória.
+      rel = await desenharAvaliacao(trabalho, p.id, dados);
       if (minha !== geracao) return;
-      const alvo = raiz?.querySelector(`[data-previa-cartao="${p.id}"]`);
+      const alvo = raiz?.querySelector(`[data-previa-placa="${p.id}"]`);
       if (!alvo) return;
-      const cartao = recortarCartao(pagina);
-      cartao.setAttribute('role', 'img');
-      cartao.setAttribute('aria-label', `Prévia do cartão do ${p.nome}`);
-      cartao.className = 'block h-auto w-full rounded-[10px] shadow-md';
-      alvo.replaceChildren(cartao);
+      const tela = document.createElement('canvas');
+      tela.width = 640;
+      tela.height = Math.round((640 * trabalho.height) / trabalho.width);
+      const ctx = tela.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(trabalho, 0, 0, tela.width, tela.height);
+      tela.setAttribute('role', 'img');
+      tela.setAttribute('aria-label', `Prévia da placa do ${p.nome}`);
+      tela.className = 'block h-auto w-full rounded-[3px] shadow-md';
+      alvo.replaceChildren(tela);
     }
     relatorio = rel; // o texto é o mesmo nos dois: o último relatório vale para ambos
   } catch (err) {
     console.error(err);
-    relatorio = { reducoes: [], erros: ['Não foi possível desenhar o cartão. Recarregue a página e tente de novo.'] };
+    relatorio = { reducoes: [], erros: ['Não foi possível desenhar a placa. Recarregue a página e tente de novo.'] };
   }
   pintarAvisos();
 }, 120);
@@ -75,7 +80,7 @@ function pintarAvisos() {
            <p>Texto longo: a letra ${reduzido.map((r) => `do ${r.campo}`).join(' e ')} foi reduzida para ${Math.round(Math.min(...reduzido.map((r) => r.fator)) * 100)}% para caber. Confira se continua fácil de ler.</p>
          </div>`
       : nenhum
-        ? `<p class="flex items-start gap-2 text-xs leading-relaxed text-slate-500">${icon('info', { size: 14, className: 'mt-0.5' })}Marque pelo menos um cartão para baixar.</p>`
+        ? `<p class="flex items-start gap-2 text-xs leading-relaxed text-slate-500">${icon('info', { size: 14, className: 'mt-0.5' })}Marque pelo menos uma placa para baixar.</p>`
         : '';
   raiz.querySelectorAll('[data-baixar]').forEach((b) => (b.disabled = relatorio.erros.length > 0 || nenhum));
   // o erro também aparece no próprio campo, que no celular fica longe da prévia
@@ -111,28 +116,60 @@ function alterou() {
 }
 
 // ----------------------------------------------------------------- edição
-/** Põe (ou tira) asteriscos em volta do trecho selecionado da mensagem. */
+/** Trecho em negrito (entre asteriscos) onde está o cursor, ou null. */
+function trechoNegrito(v, pos) {
+  const antes = (v.slice(0, pos).match(/\*/g) || []).length;
+  if (antes % 2 === 0) return null;
+  const ini = v.lastIndexOf('*', pos - 1);
+  const fim = v.indexOf('*', pos);
+  return fim < 0 ? null : { ini, fim };
+}
+
+/** Acende o botão Negrito quando o cursor está num trecho em negrito. */
+function pintarNegrito() {
+  const el = raiz?.querySelector('[data-campo="mensagem"]');
+  const btn = raiz?.querySelector('[data-negrito]');
+  if (!el || !btn) return;
+  const ligado = Boolean(trechoNegrito(el.value, el.selectionStart));
+  btn.setAttribute('aria-pressed', String(ligado));
+  const dica = raiz.querySelector('[data-dica-negrito]');
+  if (dica) dica.textContent = ligado ? 'Este trecho está em negrito. Clique para tirar' : 'Selecione um trecho e clique';
+}
+
+/**
+ * Liga ou desliga o negrito. Com o cursor num trecho em negrito, tira os
+ * asteriscos dele; senão, põe asteriscos em volta da seleção (ou da palavra).
+ */
 function alternarNegrito() {
   const el = raiz.querySelector('[data-campo="mensagem"]');
   let { selectionStart: a, selectionEnd: b, value: v } = el;
-  if (a === b) {
-    // sem seleção: a palavra onde está o cursor
-    while (a > 0 && !/\s/.test(v[a - 1])) a--;
-    while (b < v.length && !/\s/.test(v[b])) b++;
+  const dentro = trechoNegrito(v, a);
+  let novo;
+  if (dentro) {
+    a = dentro.ini;
+    b = dentro.fim + 1;
+    novo = v.slice(a + 1, b - 1);
+  } else {
+    if (a === b) {
+      // sem seleção: a palavra onde está o cursor
+      while (a > 0 && !/\s/.test(v[a - 1])) a--;
+      while (b < v.length && !/\s/.test(v[b])) b++;
+    }
+    if (a === b) {
+      el.focus();
+      return;
+    }
+    novo = `*${v.slice(a, b).replace(/\*/g, '')}*`;
   }
-  if (a === b) {
-    el.focus();
-    return;
-  }
-  const trecho = v.slice(a, b);
-  const marcado = trecho.startsWith('*') && trecho.endsWith('*') && trecho.length > 1;
-  const novo = marcado ? trecho.slice(1, -1) : `*${trecho.replace(/\*/g, '')}*`;
   el.focus();
   el.setSelectionRange(a, b);
   // execCommand mantém o desfazer (Ctrl+Z) do navegador
   if (!document.execCommand('insertText', false, novo)) el.setRangeText(novo, a, b, 'end');
-  el.setSelectionRange(a, a + novo.length);
+  // a seleção fica no texto, sem os asteriscos: clicar de novo desfaz
+  if (dentro) el.setSelectionRange(a, a + novo.length);
+  else el.setSelectionRange(a + 1, a + novo.length - 1);
   dados.mensagem = el.value;
+  pintarNegrito();
   alterou();
 }
 
@@ -152,7 +189,7 @@ async function restaurar() {
 
 // --------------------------------------------------------------- download
 function nomeArquivo(ids) {
-  return `cartao-avaliacao-${ids.join('-e-')}`;
+  return `placa-avaliacao-a4-${ids.join('-e-')}`;
 }
 
 function baixarBlob(blob, nome) {
@@ -178,27 +215,22 @@ async function baixar(tipo, btn) {
       {
         setorId: 'ab',
         setor: 'Alimentos & Bebidas',
-        peca: `Cartão de avaliação: ${escolhidas.map((p) => p.nome).join(' e ')}`,
-        formato: '5x9 cm',
-        tipo: tipo === 'folha' ? 'PDF (folha A4)' : tipo.toUpperCase(),
-        quantidade: escolhidas.length * (tipo === 'folha' ? CARTOES_POR_FOLHA : 1),
+        peca: `Placa de avaliação: ${escolhidas.map((p) => p.nome).join(' e ')}`,
+        formato: 'A4',
+        tipo: tipo.toUpperCase(),
+        quantidade: escolhidas.length,
         conteudo: `${dados.titulo.replace(/\n/g, ' ')} | ${dados.mensagem.replace(/\*/g, '')}`,
       },
       async () => {
         const pagina = document.createElement('canvas');
-        if (tipo === 'folha') {
-          const pdf = await pdfFolhaA4(dados, escolhidas.map((p) => p.id));
-          pdf.save(`${nomeArquivo(escolhidas.map((p) => p.id))}-folha-a4.pdf`);
-          return;
-        }
         if (tipo === 'pdf') {
           const { jsPDF } = window.jspdf;
-          const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [PAGINA_MM.w, PAGINA_MM.h] });
+          const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
           for (const [i, p] of escolhidas.entries()) {
             const rel = await desenharAvaliacao(pagina, p.id, dados);
             if (rel.erros.length) throw new Error(rel.erros[0]);
-            if (i) pdf.addPage([PAGINA_MM.w, PAGINA_MM.h], 'portrait');
-            pdf.addImage(pagina.toDataURL('image/jpeg', 0.96), 'JPEG', 0, 0, PAGINA_MM.w, PAGINA_MM.h, undefined, 'FAST');
+            if (i) pdf.addPage('a4', 'portrait');
+            pdf.addImage(pagina.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, PAGINA_MM.w, PAGINA_MM.h, undefined, 'FAST');
           }
           pdf.save(`${nomeArquivo(escolhidas.map((p) => p.id))}.pdf`);
           return;
@@ -206,24 +238,17 @@ async function baixar(tipo, btn) {
         for (const p of escolhidas) {
           const rel = await desenharAvaliacao(pagina, p.id, dados);
           if (rel.erros.length) throw new Error(rel.erros[0]);
-          const cartao = recortarCartao(pagina);
           const blob = await new Promise((ok, erro) =>
-            cartao.toBlob((b) => (b ? ok(b) : erro(new Error('Falha ao gerar a imagem.'))), 'image/png')
+            pagina.toBlob((b) => (b ? ok(b) : erro(new Error('Falha ao gerar a imagem.'))), 'image/png')
           );
           baixarBlob(blob, `${nomeArquivo([p.id])}.png`);
         }
       }
     );
     const quais = escolhidas.map((p) => p.nome).join(' e ');
-    const aviso = {
-      folha:
-        escolhidas.length > 1
-          ? `Folha A4 baixada: uma página do ${escolhidas[0].nome} e uma do ${escolhidas[1].nome}. Imprima só a frente ou frente e verso.`
-          : `Folha A4 do ${quais} baixada.`,
-      pdf: `PDF do ${quais} baixado.`,
-      png: `PNG do ${quais} baixado${escolhidas.length > 1 ? 's' : ''}.`,
-    }[tipo];
-    showToast(aviso, { type: 'success', duration: tipo === 'folha' && escolhidas.length > 1 ? 6000 : 3200 });
+    showToast(tipo === 'pdf' ? `PDF do ${quais} baixado.` : `PNG do ${quais} baixado${escolhidas.length > 1 ? 's' : ''}.`, {
+      type: 'success',
+    });
     comemorar();
   } catch (err) {
     console.error(err);
@@ -250,10 +275,10 @@ function botaoBaixar(tipo, ic, titulo, desc, extra = '') {
     </button>`;
 }
 
-function cartaoPrevia(p) {
+function placaPrevia(p) {
   return `
     <figure class="min-w-0">
-      <div data-previa-cartao="${p.id}" class="aspect-[50/90] rounded-[10px] bg-slate-200/70"></div>
+      <div data-previa-placa="${p.id}" class="aspect-[210/297] rounded-[3px] bg-slate-200/70"></div>
       <figcaption class="mt-2">
         <label class="flex cursor-pointer items-center justify-center gap-2 rounded-lg px-2 py-1.5 text-sm font-bold text-brand-deep hover:bg-slate-100">
           <input type="checkbox" data-incluir="${p.id}" ${incluir.has(p.id) ? 'checked' : ''}
@@ -283,8 +308,8 @@ export function renderAvaliacaoStep(container) {
 
       <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div class="min-w-0">
-          <h1 class="font-fibra text-2xl font-extrabold text-brand-deep sm:text-3xl">Cartão de avaliação</h1>
-          <p class="mt-1 text-slate-500">Cartão de mesa de 5×9 cm com o QR code do Google e do Tripadvisor. O texto vale para os dois.</p>
+          <h1 class="font-fibra text-2xl font-extrabold text-brand-deep sm:text-3xl">Placa de avaliação</h1>
+          <p class="mt-1 text-slate-500">Placa A4 com o QR code do Google e do Tripadvisor. O texto vale para as duas.</p>
         </div>
         <p data-salvo class="text-xs font-semibold text-slate-400"></p>
       </div>
@@ -296,10 +321,10 @@ export function renderAvaliacaoStep(container) {
           </div>
           <div class="space-y-5 px-5 pb-6 pt-4 sm:px-8">
             <div>
-              <label for="av-titulo" class="av-rotulo">Título</label>
+              <label for="av-titulo" class="av-rotulo">${icon('edit', { size: 13 })} Título</label>
               <textarea id="av-titulo" data-campo="titulo" rows="2" maxlength="80" spellcheck="true"
-                class="av-campo av-titulo" placeholder="Obrigado pela visita!"></textarea>
-              <p id="av-titulo-erro" data-erro-campo="titulo" hidden class="mt-1 text-xs font-bold text-red-700">Não cabe no cartão. Escreva menos palavras.</p>
+                class="av-campo av-caixa av-titulo" placeholder="Obrigado pela visita!"></textarea>
+              <p id="av-titulo-erro" data-erro-campo="titulo" hidden class="mt-1 text-xs font-bold text-red-700">Não cabe na placa. Escreva menos palavras.</p>
               <p class="mt-1 text-xs text-[#47637f]">Sai sempre em letras maiúsculas. Enter quebra a linha.</p>
             </div>
 
@@ -308,32 +333,32 @@ export function renderAvaliacaoStep(container) {
             </div>
 
             <div>
-              <div class="mb-0.5 flex items-end justify-between gap-2">
-                <label for="av-mensagem" class="av-rotulo" style="margin-bottom:0">Mensagem</label>
-                <button type="button" data-negrito aria-keyshortcuts="Control+B"
-                  class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold text-[#0a5ca6] transition-colors hover:bg-white/70
-                    focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0a5ca6]">
-                  <span class="font-fibra text-sm font-extrabold">N</span> Negrito
-                </button>
+              <label for="av-mensagem" class="av-rotulo">${icon('edit', { size: 13 })} Mensagem</label>
+              <div class="av-editor">
+                <div role="toolbar" aria-label="Formatação da mensagem" aria-controls="av-mensagem" class="av-barra">
+                  <button type="button" data-negrito aria-pressed="false" aria-keyshortcuts="Control+B" title="Negrito (Ctrl+B)" class="av-negrito">
+                    <span aria-hidden="true" class="av-negrito-n">N</span> Negrito
+                  </button>
+                  <span data-dica-negrito class="text-xs text-[#47637f]">Selecione um trecho e clique</span>
+                </div>
+                <textarea id="av-mensagem" data-campo="mensagem" rows="2" maxlength="160" spellcheck="true"
+                  aria-describedby="av-dica" class="av-campo av-mensagem" placeholder="Acesse o *QR code* e deixe sua avaliação."></textarea>
               </div>
-              <textarea id="av-mensagem" data-campo="mensagem" rows="2" maxlength="160" spellcheck="true"
-                aria-describedby="av-dica" class="av-campo av-mensagem" placeholder="Acesse o *QR code* e deixe sua avaliação."></textarea>
-              <p id="av-mensagem-erro" data-erro-campo="mensagem" hidden class="mt-1 text-xs font-bold text-red-700">Não cabe no cartão. Escreva menos palavras.</p>
-              <p id="av-dica" class="mt-1 text-xs text-[#47637f]">Entre *asteriscos* sai em negrito. Selecione um trecho e use o botão Negrito ou Ctrl+B.</p>
+              <p id="av-mensagem-erro" data-erro-campo="mensagem" hidden class="mt-1 text-xs font-bold text-red-700">Não cabe na placa. Escreva menos palavras.</p>
+              <p id="av-dica" class="mt-1 text-xs text-[#47637f]">O negrito aparece no campo entre *asteriscos*. Atalho: Ctrl+B.</p>
             </div>
           </div>
         </form>
 
         <aside class="lg:sticky lg:top-20">
           <div data-previa class="rounded-2xl border-2 border-slate-200 bg-slate-100 p-4">
-            <p class="mb-3 text-xs font-semibold text-slate-500">Prévia. Marque os cartões que entram no download.</p>
-            <div class="grid grid-cols-2 gap-4">${PLATAFORMAS.map(cartaoPrevia).join('')}</div>
+            <p class="mb-3 text-xs font-semibold text-slate-500">Prévia. Marque as placas que entram no download.</p>
+            <div class="grid grid-cols-2 gap-4">${PLATAFORMAS.map(placaPrevia).join('')}</div>
           </div>
           <div data-avisos class="mt-3"></div>
           <div class="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
-            ${botaoBaixar('folha', 'printer', 'Folha A4 para imprimir', `${CARTOES_POR_FOLHA} cartões por folha, com marcas de corte`, 'sm:col-span-2 lg:col-span-1')}
-            ${botaoBaixar('pdf', 'filePdf', 'PDF para a gráfica', 'Um cartão por página, como o original')}
-            ${botaoBaixar('png', 'image', 'Baixar PNG', 'Só o cartão, 50×90 mm')}
+            ${botaoBaixar('pdf', 'printer', 'Baixar PDF', 'Folha A4, uma página por placa')}
+            ${botaoBaixar('png', 'image', 'Baixar PNG', 'Folha A4 em imagem, 300 DPI')}
           </div>
           <button type="button" data-restaurar
             class="mt-3 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600">
@@ -359,6 +384,7 @@ export function renderAvaliacaoStep(container) {
     dados[campo] = e.target.value;
     alterou();
   });
+  for (const ev of ['select', 'click', 'keyup', 'focus']) mensagem.addEventListener(ev, pintarNegrito);
   mensagem.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
       e.preventDefault();
