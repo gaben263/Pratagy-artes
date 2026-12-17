@@ -50,6 +50,15 @@ export function criarSincronia(op) {
   let ultimo = { tipo: 'carregando' };
   let forcarProximo = false; // "manter a minha" decidido na conferência
 
+  // Mesma versão = mesma revisão gravada no mesmo instante. Só a revisão não
+  // basta: antes do conserto de dez/2026 toda gravação criava uma linha nova
+  // com revisão 1, e um computador com "1" guardado parecia em dia com
+  // qualquer uma delas. Sem o instante guardado (meta antiga), não é a mesma.
+  const mesmaVersao = (r) =>
+    r.revisao === meta.revisao &&
+    Boolean(meta.em) &&
+    Math.abs(Date.parse(r.atualizadoEm) - Date.parse(meta.em)) < 2000;
+
   const gravarMeta = () => gravarLocal(CHAVE_META, meta);
   const avisar = (e) => {
     ultimo = e;
@@ -64,7 +73,7 @@ export function criarSincronia(op) {
 
   function adotar(remoto, { recebida = false } = {}) {
     const p = prepararProgramacao(JSON.parse(remoto.dados));
-    meta = { chave: CHAVE_NUVEM, revisao: remoto.revisao, pendente: false };
+    meta = { chave: CHAVE_NUVEM, revisao: remoto.revisao, em: remoto.atualizadoEm, pendente: false };
     gravarMeta();
     op.aplicar(p, { por: remoto.por, em: remoto.atualizadoEm, recebida });
     avisar({ tipo: 'sincronizado', em: remoto.atualizadoEm, por: remoto.por });
@@ -101,6 +110,7 @@ export function criarSincronia(op) {
         r = await gravar(true);
       }
       meta.revisao = r.revisao;
+      meta.em = r.atualizadoEm;
       meta.pendente = edicao !== versao; // alterou de novo enquanto enviava
       gravarMeta();
       avisar({ tipo: 'sincronizado', em: r.atualizadoEm, por: r.por });
@@ -137,7 +147,7 @@ export function criarSincronia(op) {
       if (meta.pendente) return enviarAgora();
       return avisar({ tipo: 'publicada' });
     }
-    if (r.revisao === meta.revisao) {
+    if (mesmaVersao(r)) {
       if (meta.pendente) return enviarAgora();
       return avisar({ tipo: 'sincronizado', em: r.atualizadoEm, por: r.por });
     }
