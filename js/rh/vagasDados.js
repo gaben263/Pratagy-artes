@@ -7,6 +7,7 @@
 // Os benefícios do card original do RH. A pessoa pode tirar, editar e
 // acrescentar; "Voltar aos benefícios padrão" restaura esta lista.
 export const BENEFICIOS_PADRAO = [
+  'Vale alimentação',
   'Refeições no local',
   'Staff Day',
   'Convênios com instituições de ensino',
