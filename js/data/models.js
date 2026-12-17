@@ -66,6 +66,11 @@ export const SETORES = {
       titulo: 'Cardápios do Premium Class',
       descricao: 'Menu degustação, petisco e cartela de bebidas, prontos para imprimir',
     },
+    // Cartão de mesa com o QR code de avaliação (js/ab/avaliacao.js).
+    acaoAvaliacao: {
+      titulo: 'Cartão de avaliação Google e Tripadvisor',
+      descricao: 'Cartão 5×9 cm com QR code. Edite o texto e baixe para imprimir',
+    },
     permiteTraducao: true,
     // Placas de buffet saem às dezenas: o passo Download oferece a folha A4
     // com várias placas para imprimir na impressora do resort (js/canvas/lote.js).

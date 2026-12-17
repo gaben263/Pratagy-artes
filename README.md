@@ -186,6 +186,21 @@ degustação (A4 deitado, dois por folha), petisco (15×21 cm) e cartela de bebi
 
 Para trocar um fundo, exporte do PSD sem as camadas de texto no mesmo tamanho e substitua o JPG.
 
+## Cartão de avaliação Google e Tripadvisor (A&B)
+
+No catálogo de A&B, o cartão "Cartão de avaliação Google e Tripadvisor" abre o editor do cartão de mesa
+de 5×9 cm. O título e a mensagem são editáveis e valem para os dois cartões; o QR code de cada
+plataforma é fixo.
+
+- `js/ab/avaliacao.js`: desenho em Canvas a 600 DPI sobre `assets/ab/avaliacao/fundo-*.png`.
+- `js/ui/steps/avaliacaoStep.js`: o editor.
+- Os fundos são as páginas do PDF original sem os textos e sem o logo antigo do grupo, com as marcas de
+  corte. O logo atual (`logo-grupo.png`) é desenhado por cima.
+- O PDF sai como o original: uma página de 73,3×113,3 mm por cartão, com marcas de corte. O PNG é só
+  o cartão.
+
+Se um QR code mudar, gere o fundo de novo a partir do PDF novo e confira se ele ainda é lido.
+
 ## Virando o mês em Esportes e Lazer
 
 As peças ficam em `assets/catalogo/lazer/<id>.jpg` (JPG, 300 DPI) com miniatura em

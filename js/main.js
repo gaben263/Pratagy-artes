@@ -15,6 +15,7 @@ import { renderEdicaoStep } from './ui/steps/edicaoStep.js';
 import { renderDownloadStep } from './ui/steps/downloadStep.js';
 import { renderLazerStep } from './ui/steps/lazerStep.js';
 import { renderPremiumStep } from './ui/steps/premiumStep.js';
+import { renderAvaliacaoStep } from './ui/steps/avaliacaoStep.js';
 import { renderFolhaStep } from './ui/steps/folhaStep.js';
 import { renderFolhaBottonStep } from './ui/steps/folhaBottonStep.js';
 import { renderPlacasStep } from './ui/steps/placasStep.js';
@@ -45,6 +46,7 @@ const STEP_RENDERERS = {
   download: renderDownloadStep,
   lazer: renderLazerStep,
   premium: renderPremiumStep,
+  avaliacao: renderAvaliacaoStep,
   folha: renderFolhaStep,
   folhaBotton: renderFolhaBottonStep,
   placas: renderPlacasStep,
@@ -78,6 +80,7 @@ const PREVIA_DO_PASSO = {
   download: '#preview-container',
   lazer: '[data-lazer-root] [data-previa]',
   premium: '[data-premium-root] [data-previa]',
+  avaliacao: '[data-avaliacao-root] [data-previa]',
   folha: '#step-container .folha-base',
   folhaBotton: '#step-container .folha-base-bf',
   placas: '[data-placas-root] [data-previa]',
@@ -86,7 +89,7 @@ const PREVIA_DO_PASSO = {
 // Sem prévia ao lado: o catálogo não tem Canvas, o editor do Lazer, o Premium
 // e as folhas A4 têm a própria prévia, e no Setor e no Formato ainda não há
 // arte para mostrar (o painel vazio só tomava um terço da tela).
-const PASSOS_SEM_PREVIA = ['setor', 'formato', 'catalogo', 'lazer', 'premium', 'folha', 'folhaBotton', 'placas'];
+const PASSOS_SEM_PREVIA = ['setor', 'formato', 'catalogo', 'lazer', 'premium', 'avaliacao', 'folha', 'folhaBotton', 'placas'];
 
 // ------------------------------------------------------------- histórico
 // Cada passo vira uma entrada no histórico do navegador: o "voltar" do
