@@ -68,6 +68,33 @@ t('lazer: parte que começa com "=" não vira fórmula', () => {
   assert.strictEqual(get({ acao: 'lazer.ler', chave: '2027-02' }).dados, d);
 });
 
+t('lazer: linhas antigas com a chave virada data (defeito até dez/2026)', () => {
+  // Antes do conserto a chave ia sem apóstrofo: a planilha a guardava como data e
+  // cada salvamento criava uma linha nova. Planilha nova, com 3 linhas assim.
+  const { ctx: c2, sheets: s2 } = criar();
+  const g2 = (q) => JSON.parse(c2.doGet({ parameter: q }).texto);
+  const p2 = (d) => JSON.parse(c2.doPost({ postData: { contents: JSON.stringify(d) } }).texto);
+  g2({ acao: 'lazer.ler', chave: '2026-12' }); // cria a aba com o cabeçalho
+  const aba = s2['Lazer'];
+  ['{"v":"primeira"}', '{"v":"segunda"}', '{"v":"mais recente"}'].forEach((d, i) => {
+    aba.rows[i + 1] = [new Date(2026, 11, 1), 1, new Date(2026, 11, 17, 11, 10 + i), '', d.length, '~' + d];
+  });
+  const l = g2({ acao: 'lazer.ler', chave: '2026-12' });
+  assert.strictEqual(l.encontrada, true);
+  assert.strictEqual(l.dados, '{"v":"mais recente"}');
+  // o próximo salvamento atualiza essa linha, não cria outra
+  const r = p2({ acao: 'lazer.salvar', chave: '2026-12', revisaoBase: 1, dados: '{"v":"nova"}' });
+  assert.strictEqual(r.revisao, 2);
+  assert.strictEqual(aba.getLastRow(), 4);
+  assert.strictEqual(aba.get(4, 1), '2026-12'); // agora como texto
+  assert.strictEqual(g2({ acao: 'lazer.ler', chave: '2026-12' }).dados, '{"v":"nova"}');
+});
+t('lazer: chave salva agora fica texto e é achada de novo', () => {
+  const aba = sheets['Lazer'];
+  assert.strictEqual(typeof aba.get(2, 1), 'string');
+  assert.strictEqual(aba.get(2, 1), '2026-12');
+});
+
 // ---- Correções
 t('correcoes.enviar', () => {
   assert.strictEqual(post({ acao: 'correcoes.enviar', id: 'c1', pt: 'Feijao', es: 'Frijol', sugestaoPt: 'Feijão', quem: 'Gabriel' }).ok, true);

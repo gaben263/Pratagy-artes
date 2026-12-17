@@ -4,6 +4,20 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
+/**
+ * O que o Google Planilhas faz com um texto gravado por setValues: com apóstrofo
+ * no começo, guarda o texto sem o apóstrofo; com cara de data ("2026-12",
+ * "2026-12-17"), converte em data. Foi essa conversão que quebrou o Lazer: a
+ * chave "2026-12" virava 1º/12/2026 e a busca pelo texto nunca a achava.
+ */
+function comoPlanilha(v) {
+  if (typeof v !== 'string') return v;
+  if (v.startsWith("'")) return v.slice(1);
+  const m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/.exec(v);
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3] || 1));
+  return v;
+}
+
 class Range {
   constructor(sheet, r, c, nr, nc) { Object.assign(this, { sheet, r, c, nr, nc }); }
   getValues() {
@@ -32,7 +46,7 @@ class Range {
 class Sheet {
   constructor(name) { this.name = name; this.rows = []; this.maxCols = 26; }
   get(r, c) { const v = (this.rows[r - 1] || [])[c - 1]; return v === undefined ? '' : v; }
-  set(r, c, v) { while (this.rows.length < r) this.rows.push([]); this.rows[r - 1][c - 1] = v; }
+  set(r, c, v) { while (this.rows.length < r) this.rows.push([]); this.rows[r - 1][c - 1] = comoPlanilha(v); }
   getLastRow() {
     for (let i = this.rows.length; i > 0; i--) if ((this.rows[i - 1] || []).some((x) => x !== '' && x !== undefined)) return i;
     return 0;
@@ -58,10 +72,17 @@ function criar() {
   const planilha = {
     getSheetByName: (n) => sheets[n] || null,
     insertSheet: (n) => (sheets[n] = new Sheet(n)),
+    getSpreadsheetTimeZone: () => 'America/Recife',
   };
   const ctx = {
     console,
     SpreadsheetApp: { getActiveSpreadsheet: () => planilha },
+    // só o formato que o código usa ('yyyy-MM'), no fuso local do Node
+    Utilities: {
+      formatDate: (d, _fuso, formato) => formato
+        .replace('yyyy', String(d.getFullYear()))
+        .replace('MM', String(d.getMonth() + 1).padStart(2, '0')),
+    },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     ContentService: {
       MimeType: { JSON: 'json' },

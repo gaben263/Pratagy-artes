@@ -78,6 +78,33 @@ assim que a planilha for atualizada.
 
 ---
 
+## Conserto da aba Lazer (dezembro de 2026)
+
+Até este conserto, o editor de Lazer dizia "Salvo para todos os computadores",
+mas nenhum computador conseguia ler o que foi salvo. A chave do mês ("2026-12")
+era gravada sem apóstrofo, o Google Planilhas a convertia na data 1º/12/2026, e a
+busca pelo texto nunca achava a linha: cada salvamento criava uma linha nova.
+
+Para publicar o conserto, só o `lazer.gs` muda:
+
+1. **Extensões → Apps Script**, arquivo `lazer`: apague tudo e cole o conteúdo
+   novo de `tools/apps-script/lazer.gs`. Salve.
+2. **Implantar → Gerenciar implantações → lápis (Editar) → Versão: Nova
+   versão** → Implantar. Não use "Nova implantação".
+3. Na aba **Lazer**, apague as duas linhas de teste de **17/12/2026, por volta
+   de 11h16 e 11h17** (coluna "Atualizado em"). As outras linhas antigas podem
+   ficar: o código agora reconhece as datas e usa a mais recente de cada mês.
+4. Confira: abra o editor de Lazer, altere qualquer campo, espere aparecer
+   "Salvo para todos os computadores" e abra o endereço do app com
+   `?acao=lazer.ler&chave=2026-12`. Deve aparecer `"encontrada":true`. Salve de
+   novo: a revisão sobe (2, 3...) e não surgem linhas novas.
+
+Antes de publicar qualquer mudança nos `.gs`, rode os testes:
+`node tools/apps-script/testes/testar.js`. A planilha simulada converte
+textos com cara de data como a de verdade, para este defeito não voltar.
+
+---
+
 ## Criar do zero (se um dia for preciso outra planilha)
 
 1. Crie uma planilha nova no Google Planilhas, com a conta que vai ser dona.

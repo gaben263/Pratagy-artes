@@ -25,12 +25,28 @@ function abaLazer_() {
   return aba_(LAZER_ABA, LAZER_CABECALHO, { 1: 110, 3: 150, 4: 160 });
 }
 
-/** Linha (1-based) da programação `chave`, ou 0. */
+/**
+ * Chave da coluna A como texto ("2026-12"). Até dez/2026 a chave era gravada sem
+ * apóstrofo e o Google Planilhas a convertia em data (1º/12/2026): a busca pelo
+ * texto nunca achava a linha, e cada salvamento criava uma linha nova. As linhas
+ * antigas continuam como data; aqui elas voltam a "2026-12".
+ */
+function chaveDaCelula_(v) {
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    return Utilities.formatDate(v, SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), 'yyyy-MM');
+  }
+  return texto_(v);
+}
+
+/**
+ * Linha (1-based) da programação `chave`, ou 0. Com linhas repetidas do mesmo mês
+ * (as criadas pelo defeito acima), vale a última: é o salvamento mais recente.
+ */
 function linhaLazer_(aba, chave) {
   const n = aba.getLastRow() - 1;
   if (n < 1) return 0;
   const chaves = aba.getRange(2, 1, n, 1).getValues();
-  for (let i = 0; i < chaves.length; i++) if (texto_(chaves[i][0]) === chave) return i + 2;
+  for (let i = chaves.length - 1; i >= 0; i--) if (chaveDaCelula_(chaves[i][0]) === chave) return i + 2;
   return 0;
 }
 
@@ -94,7 +110,8 @@ function salvarLazer_(d) {
   // apaga as partes antigas (a nova pode ter menos) antes de gravar
   const ultimaCol = Math.max(aba.getLastColumn(), LAZER_COL_DADOS);
   aba.getRange(linha, LAZER_COL_DADOS, 1, ultimaCol - LAZER_COL_DADOS + 1).clearContent();
-  aba.getRange(linha, 1, 1, 5).setValues([[chave, revisao, agora, por, dados.length]]);
+  // apóstrofo: a planilha guarda "2026-12" como texto, e não como a data 1º/12/2026
+  aba.getRange(linha, 1, 1, 5).setValues([["'" + chave, revisao, agora, por, dados.length]]);
   aba.getRange(linha, LAZER_COL_DADOS, 1, partes.length).setValues([partes]);
   return { revisao: revisao, atualizadoEm: agora.toISOString(), por: por };
 }
