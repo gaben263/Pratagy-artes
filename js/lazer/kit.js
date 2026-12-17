@@ -14,7 +14,7 @@ export const COR = {
 };
 
 // Pesos da Fibra One declarados em css/fonts.css (UltraBold = 750).
-const PESO = { regular: 400, semibold: 600, bold: 700, ultrabold: 750, heavy: 800 };
+const PESO = { ultralight: 200, regular: 400, semibold: 600, bold: 700, ultrabold: 750, heavy: 800 };
 
 /** Espaço extra por palavra (em): a Fibra One tem espaço estreito para leitura à distância. */
 const WORD_SPACE = 0.04;

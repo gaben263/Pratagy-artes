@@ -16,7 +16,7 @@ import { comemorar } from './confetti.js';
 import { baixarRegistrando } from '../nuvem/downloads.js';
 import { ATRACOES, PAGINAS_INFANTIL, recursos, desenhar, noMes } from '../lazer/pecas.js';
 import { imagem } from '../lazer/kit.js';
-import { carregarFontes, nomeArquivo, jpg } from '../lazer/exportar.js';
+import { carregarFontes, nomeArquivo, jpg, pdfDaPeca } from '../lazer/exportar.js';
 import { carregarJSZip, baixarArquivos } from './zip.js';
 
 const GRUPOS = [
@@ -106,7 +106,7 @@ export function abrirLoteLazer(prog, miniatura) {
         <div class="flex flex-wrap gap-1.5">${FORMATOS.map(chip).join('')}</div>
         <label class="mt-3 flex cursor-pointer items-center gap-2 text-xs text-slate-600">
           <input type="checkbox" data-pdf class="h-4 w-4 accent-brand-deep" />
-          Incluir também o PDF das peças A4, para imprimir
+          Incluir também o PDF das peças de impressão (A4 e A5)
         </label>
       </div>
     </div>
@@ -185,13 +185,9 @@ export function abrirLoteLazer(prog, miniatura) {
   });
 }
 
-/** PDF A4 de um canvas já desenhado, como Blob. */
-function pdfA4(c) {
-  const { jsPDF } = window.jspdf;
-  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [210, 297] });
-  pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
-  return pdf.output('blob');
-}
+/** PDF de um canvas já desenhado, como Blob, na página do tamanho da peça (A4 ou A5). */
+const pdfBlob = (c) => pdfDaPeca(c).output('blob');
+
 
 /** Desenha e baixa. Devolve true quando algo foi baixado. */
 async function gerar(prog, tarefas, comPdf, btn) {
@@ -221,7 +217,7 @@ async function gerar(prog, tarefas, comPdf, btn) {
       arquivos.push({ pasta: fmt.nome, nome: `${nome}.jpg`, blob: await jpg(off) });
       progresso(++n);
       if (vaiPdf) {
-        arquivos.push({ pasta: `${fmt.nome} (PDF)`, nome: `${nome}.pdf`, blob: pdfA4(off) });
+        arquivos.push({ pasta: `${fmt.nome} (PDF)`, nome: `${nome}.pdf`, blob: pdfBlob(off) });
         progresso(++n);
       }
       await new Promise((r) => setTimeout(r, 0)); // deixa a tela respirar entre peças

@@ -11,6 +11,7 @@
 // encolher para caber.
 
 import { MEDIDAS } from './medidas.js';
+import { festiva } from './festivas.js';
 import {
   COR, texto, medir, cap, caber, linhaMista, caixa, icone, cobrir,
   rotuloDatas, todaTodo, maiusculas as M,
@@ -870,6 +871,8 @@ function infantil(c) {
 
 // ------------------------------------------------------------------ catálogo
 const A4 = { nome: 'Impressão A4', w: 2480, h: 3508, uso: 'impressao' };
+// A5 (148×210 mm a 300 DPI): o folheto das programações de Natal e Réveillon.
+const A5 = { nome: 'Impressão A5', w: 1748, h: 2480, uso: 'impressao', papel: 'A5' };
 const TVV = { nome: 'TV vertical', w: 1080, h: 1920, uso: 'tela' };
 const TVH = { nome: 'TV horizontal', w: 1920, h: 1080, uso: 'tela' };
 const F = (base, id, desenhar, extra = {}) => ({ ...base, id, desenhar, icones: [], ...extra });
@@ -940,6 +943,22 @@ const pecaEvento = (e) => ({
 // atividades do mês) ou, sem grupo, atração (uma peça por evento). Peça nova de
 // evento entra só com id, nome, resumo e formatos; o menu a põe em ordem alfabética.
 export const ATRACOES = [
+  // Natal e Réveillon: agenda de vários dias, um cartão por dia (js/lazer/festivas.js).
+  // `grupo`: retângulo [x0, y0, x1] dos blocos de dias em cada formato, medido na
+  // camada "Group 3" dos PSDs. `frente`: estrelas e presentes que o PSD põe na frente
+  // dos cartões (só no A4 e no A5 do Natal; nas telas eles ficam atrás).
+  ...[
+    { id: 'natal', nome: 'Programação de Natal', resumo: 'Atividades de cada dia da semana do Natal', A4: [314, 679, 2166], A5: [228, 498, 1526], TVV: [68, 447, 1023], TVH: [1110, 51, 1837], frente: true },
+    { id: 'reveillon', nome: 'Programação de Réveillon', resumo: 'Atividades de cada dia até o Ano Novo', A4: [257, 712, 2222], A5: [194, 530, 1553], TVV: [64, 502, 1016], TVH: [1024, 75, 1789] },
+  ].map((t) => ({
+    id: t.id, grupo: 'programacao', nome: t.nome, resumo: t.resumo,
+    formatos: [
+      F(A4, `${t.id}-a4`, festiva(t.id, t.id, t.A4), t.frente ? { frente: `assets/lazer/icones/${t.id}-a4-frente.png` } : {}),
+      F(A5, `${t.id}-a5`, festiva(t.id, t.id, t.A5), t.frente ? { frente: `assets/lazer/icones/${t.id}-a5-frente.png` } : {}),
+      F(TVV, `${t.id}-tvv`, festiva(t.id, t.id, t.TVV)),
+      F(TVH, `${t.id}-tvh`, festiva(t.id, t.id, t.TVH)),
+    ],
+  })),
   {
     id: 'teatral', grupo: 'programacao', nome: 'Shows Teatrais', resumo: 'Shows, cinema e espetáculos no teatro',
     formatos: [
@@ -1101,7 +1120,8 @@ export async function recursos(fmt, d, imagem) {
   const seloInfo = fmt.comSelo ? seloDe(d) : null;
   const seloImg = seloInfo ? await imagem(seloInfo.src) : null;
   const poster = fmt.comPoster ? await imagem(d.cine.poster || POSTER_PADRAO) : null;
-  return { fundo, ic, selo: seloImg, seloInfo, poster };
+  const frente = fmt.frente ? await imagem(fmt.frente) : null;
+  return { fundo, ic, selo: seloImg, seloInfo, poster, frente };
 }
 
 /**
@@ -1115,6 +1135,7 @@ export function desenhar(canvas, fmt, d, R, pagina = 0) {
   ctx.drawImage(R.fundo, 0, 0, fmt.w, fmt.h);
   const rel = { reducoes: [], erros: [] };
   fmt.desenhar(ctx, d, R, rel, pagina);
+  if (R.frente) ctx.drawImage(R.frente, 0, 0, fmt.w, fmt.h);
   for (const r of rel.reducoes) {
     if (r.fator < 0.7) {
       rel.erros.push(

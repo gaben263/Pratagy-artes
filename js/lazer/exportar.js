@@ -10,7 +10,7 @@ let fontesProntas = null;
 export function carregarFontes() {
   if (!fontesProntas) {
     fontesProntas = Promise.all([
-      ...['400', '600', '700', '750', '800'].map((p) => document.fonts.load(`${p} 40px "Fibra One"`)),
+      ...['200', '400', '600', '700', '750', '800'].map((p) => document.fonts.load(`${p} 40px "Fibra One"`)),
       document.fonts.load('40px "Bebas Neue Pratagy"'),
     ]).then(() => limparCacheCap());
   }
@@ -36,13 +36,24 @@ export function baixarBlob(blob, nome) {
 export const jpg = (c) =>
   new Promise((ok, erro) => c.toBlob((b) => (b ? ok(b) : erro(new Error('Falha ao gerar a imagem.'))), 'image/jpeg', 0.92));
 
-/** Salva o canvas já desenhado: PDF A4 (impressão) ou JPG. */
+/**
+ * PDF de uma peça de impressão, na página do tamanho dela. As peças são
+ * desenhadas em 300 DPI, então o tamanho sai dos pixels: 2480×3508 px é o A4
+ * (210×297 mm) e 1748×2480 px é o A5 (148×210 mm).
+ */
+export function pdfDaPeca(c) {
+  const mm = (px) => Math.round((px * 25.4) / 300);
+  const w = mm(c.width), h = mm(c.height);
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ orientation: w > h ? 'landscape' : 'portrait', unit: 'mm', format: [w, h] });
+  pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, w, h, undefined, 'FAST');
+  return pdf;
+}
+
+/** Salva o canvas já desenhado: PDF no tamanho da peça (impressão) ou JPG. */
 export async function salvarPeca(c, nome, tipo) {
   if (tipo === 'pdf') {
-    const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [210, 297] });
-    pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
-    pdf.save(`${nome}.pdf`);
+    pdfDaPeca(c).save(`${nome}.pdf`);
   } else {
     baixarBlob(await jpg(c), `${nome}.jpg`);
   }

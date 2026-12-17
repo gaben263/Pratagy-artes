@@ -52,7 +52,32 @@ const EVENTO = (id, { chamada = '', quando = 'Dias 7 e 15/12', hora = '16h00', l
   T(`${id}.nota`, 'Observação', { ph: 'Opcional. Ex.: Logo após o dance com a equipe Peixe-Boi', dica: 'Opcional. Fica abaixo do local, em letra menor.' }),
 ];
 
+/**
+ * Natal e Réveillon: uma lista de dias, cada um com as suas atividades. A cor do
+ * rótulo alterna sozinha (um dia de cada cor), na ordem da lista.
+ */
+const FESTIVA = (chave, { data = '21 dez', atividade = 'Sunset com música ao vivo' } = {}) => [
+  {
+    tipo: 'lista', c: `${chave}.dias`, r: 'Dias da programação', nomeItem: 'dia',
+    dica: 'A ordem aqui é a ordem dos cartões na peça. As cores dos dias se alternam sozinhas.',
+    resumo: (i) => `${i.dia}${i.data ? ` · ${i.data}` : ''}`,
+    novo: () => ({ dia: 'Segunda-feira', data: '', itens: [{ hora: '', atividade: '', local: '' }] }),
+    campos: [
+      DIA(),
+      T('data', 'Data', { ph: data, dica: 'Aparece no rótulo, ao lado do dia.' }),
+      {
+        tipo: 'lista', c: 'itens', r: 'Atividades', nomeItem: 'atividade', compacta: true, empilhada: true,
+        dica: 'Para negrito, ponha o trecho entre asteriscos: *Missa*. Para quebrar a linha, use " / ".',
+        resumo: (i) => i.atividade, novo: () => ({ hora: '', atividade: '', local: '' }),
+        campos: [HORA('16h00'), T('local', 'Local', { ph: 'Praia' }), T('atividade', 'Atividade', { ph: atividade, inteiro: true })],
+      },
+    ],
+  },
+];
+
 const FORMULARIOS = {
+  natal: FESTIVA('natal'),
+  reveillon: FESTIVA('reveillon', { data: '31 dez', atividade: 'Show da virada com Kleber Kanto e banda' }),
   teatral: [
     {
       tipo: 'lista', c: 'teatral.linhas', r: 'Atrações no teatro', nomeItem: 'atração',
@@ -218,7 +243,7 @@ function campoHtml(f, caminho, { semRotulo = false } = {}) {
       : `<input id="${id}" type="text" data-path="${caminho}" value="${escapeHtml(v ?? '')}"
            placeholder="${escapeHtml(f.ph || '')}" autocomplete="off" class="${CLASSE_INPUT}" />`;
   return `
-    <div class="${f.largo ? 'sm:col-span-2' : ''} min-w-0">
+    <div class="${f.inteiro ? 'col-span-2' : f.largo ? 'sm:col-span-2' : ''} min-w-0">
       <label for="${id}" class="${semRotulo ? 'sr-only' : 'mb-1 block text-xs font-semibold text-slate-500'}">${f.r}</label>
       ${controle}
       ${f.dica ? `<p class="mt-1 text-xs leading-snug text-slate-400">${f.dica}</p>` : ''}
@@ -246,6 +271,20 @@ function listaHtml(f, caminho) {
           ${botaoMini('descer', caminho, i, 'arrowDown', `Mover ${f.nomeItem} para baixo`, i === itens.length - 1)}
           ${botaoMini('remover', caminho, i, 'trash', `Remover ${f.nomeItem}`)}
         </div>`;
+      // Empilhada: horário e local numa linha, a atividade (o texto longo) na
+      // largura toda embaixo. Na coluna estreita do editor, três campos lado a
+      // lado deixariam a atividade com poucos caracteres à vista. Cada atividade
+      // ocupa duas linhas, então os rótulos aparecem em todas: o da primeira já
+      // não funciona como cabeçalho das de baixo.
+      if (f.empilhada) {
+        return `
+          <div class="flex items-start gap-2 ${i ? 'border-t-2 border-slate-100 pt-3' : ''}">
+            <div class="grid min-w-0 flex-1 grid-cols-[5.5rem_minmax(0,1fr)] gap-2">
+              ${f.campos.map((c) => campoHtml(c, `${base}.${c.c}`)).join('')}
+            </div>
+            <div class="pt-5">${acoes}</div>
+          </div>`;
+      }
       if (f.compacta) {
         return `
           <div class="flex items-end gap-2">
@@ -661,7 +700,7 @@ function montarPreviaControles() {
     : '';
   const botoes =
     fmt.uso === 'impressao'
-      ? `${botaoBaixar('pdf', 'printer', 'Baixar PDF', 'Para imprimir em A4')}${botaoBaixar('jpg', 'image', 'Baixar JPG', `${fmt.w}×${fmt.h} px`)}`
+      ? `${botaoBaixar('pdf', 'printer', 'Baixar PDF', `Para imprimir em ${fmt.papel || 'A4'}`)}${botaoBaixar('jpg', 'image', 'Baixar JPG', `${fmt.w}×${fmt.h} px`)}`
       : botaoBaixar('jpg', 'image', 'Baixar JPG', `Pronto para a tela · ${fmt.w}×${fmt.h} px`);
   const total = a.formatos.reduce((s, f) => s + (f.paginas || 1), 0);
   raiz.querySelector('[data-controles]').innerHTML = `
@@ -697,9 +736,9 @@ const GRUPOS = [
 const grupoDe = (a) => a.grupo || 'atracao';
 const ordemNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR');
 
-/** "Impressão A4" + "TV vertical" + "TV horizontal" -> "A4 e TV". */
+/** "Impressão A4" + "Impressão A5" + "TV vertical" + "TV horizontal" -> "A4, A5 e TV". */
 function formatosCurtos(a) {
-  const curto = (n) => (/A4/.test(n) ? 'A4' : /^TV/.test(n) ? 'TV' : /^Feed/.test(n) ? 'Feed' : n);
+  const curto = (n) => (/A4/.test(n) ? 'A4' : /A5/.test(n) ? 'A5' : /^TV/.test(n) ? 'TV' : /^Feed/.test(n) ? 'Feed' : n);
   const nomes = [...new Set(a.formatos.map((f) => curto(f.nome)))];
   const lista = nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0];
   const paginas = a.formatos[0].paginas;

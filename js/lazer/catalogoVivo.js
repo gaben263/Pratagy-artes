@@ -57,7 +57,7 @@ export function itensVivos(prog) {
           titulo: `${nome} — ${fmt.nome}`,
           formato: fmt.nome,
           uso: impressao ? 'impressao' : 'tela',
-          size: impressao ? 'A4 Vertical' : `${fmt.w}×${fmt.h} px`,
+          size: impressao ? `${fmt.papel || 'A4'} Vertical` : `${fmt.w}×${fmt.h} px`,
           largura: fmt.w,
           altura: fmt.h,
           extensao: 'jpg',

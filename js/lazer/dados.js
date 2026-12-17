@@ -132,6 +132,49 @@ export const PROGRAMACAO_PUBLICADA = {
   circuito: { chamada: 'Tarde de brincadeiras com pula-pula e inflável', quando: 'Domingo, dia 13/12', hora: '14h às 16h', local: 'Gramado Multicultural' },
   dance: { chamada: 'Com a equipe Peixe-Boi', quando: 'Dias 8 e 15/12', hora: '16h00', local: 'Piscina' },
 
+  // Programações de Natal e Réveillon (pastas "Programação de Natal / Ano Novo -
+  // Lazer" de dez/2026). Na atividade, *asteriscos* marcam negrito e " / " quebra a
+  // linha. Correções em relação à arte: "Abertura do Verão dom" -> "com", e
+  // "Grmd. Multicultural" -> "Gram. Multicultural", a abreviação usada no Natal.
+  natal: {
+    dias: [
+      { dia: 'Segunda-feira', data: '21 dez', itens: [A('15h00', 'Abertura do Verão com *DJ Prestígio*', 'Praia'), A('16h00', 'Solstício de verão com sax e alongayoga / *Chegada do verão*', 'Praia')] },
+      { dia: 'Terça-feira', data: '22 dez', itens: [A('16h30', 'Sunset com música ao vivo', 'Praia')] },
+      { dia: 'Quarta-feira', data: '23 dez', itens: [A('16h00', '*Paradinha de Natal*', 'Resort')] },
+      {
+        dia: 'Quinta-feira', data: '24 dez', itens: [
+          A('16h00', 'Apresentação teatral “Meu primeiro Natal”', 'Gram. Multicultural'),
+          A('19h00', 'Presépio vivo', 'Gram. Multicultural'),
+          A('19h00', 'Ceia Natalina', 'Rest. Canavial'),
+          A('20h00', 'Apresentação de Natal com a Equipe Peixe-boi', 'Área kids'),
+          A('20h15', 'Chegada do Papai Noel', 'Praia'),
+          A('20h45', 'Início da entrega dos presentes', 'Teatro'),
+          A('21h45', 'Música ao vivo na praia', 'Praia'),
+        ],
+      },
+      { dia: 'Sexta-feira', data: '25 dez', itens: [A('10h00', '*Missa*', 'Gram. Multicultural'), A('16h00', '*Chá com os duendes*', 'Varanda do restaurante')] },
+      { dia: 'Sábado', data: '26 dez', itens: [A('07h00', 'Aula de Funcional', 'Praia'), A('16h00', 'Festa das Cores', 'Praia'), A('16h40', 'Dance com Equipe Peixe-Boi', 'Praia')] },
+    ],
+  },
+  reveillon: {
+    dias: [
+      { dia: 'Segunda-feira', data: '28 dez', itens: [A('16h30', 'Samba na praia', 'Praia')] },
+      { dia: 'Terça-feira', data: '29 dez', itens: [A('07h00', 'Aula de Alongamento', 'Praia'), A('16h00', 'Festa das Cores', 'Praia'), A('16h40', 'Dance com Equipe Peixe-Boi', 'Praia')] },
+      { dia: 'Quarta-feira', data: '30 dez', itens: [A('16h30', 'Sunset na praia', 'Praia')] },
+      {
+        dia: 'Quinta-feira', data: '31 dez', itens: [
+          A('19h00', 'Ceia com música ao vivo', 'Rest. Canavial'),
+          A('20h00', 'Berçário', 'Sala Manguezal'),
+          A('20h00', 'Abertura do Réveillon com DJ Kadu Lobo', 'Praia'),
+          A('22h30', 'Show da virada com Kleber Kanto e banda', 'Praia'),
+          A('00h00', 'Queima de fogos + Kleber Kanto e banda', 'Praia'),
+          A('01h00', 'DJ Kadu', 'Praia'),
+        ],
+      },
+      { dia: 'Sexta-feira', data: '01 jan', itens: [A('10h00', 'Missa', 'Gram. Multicultural'), A('16h00', 'Chá com as princesas', 'Varanda do Restaurante')] },
+    ],
+  },
+
   infantil712: {
     dias: {
       'Segunda-feira': [A('10:00', 'Resgate de brincadeiras', 'Praia'), A('10:30', 'Momento hidratação', 'Teatro'), A('10:50', 'Piscina', 'Resort'), A('12:00', 'Almoço coletivo com os tios', 'Restaurante'), A('14:00', 'Momento interação', AK), A('15:00', 'Alvo das cores', AK), A('15:30', 'Hidratação kids', 'Teatro'), A('16:00', 'Passe 10', 'Pelo resort'), A('17:00', 'Hora do banho'), A('19:00', 'Jantar do colorido', 'Restaurante'), A('19:50', 'Pique-bandeira (dias 21 e 28)', 'Gramado')],

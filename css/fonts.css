@@ -84,3 +84,12 @@
   font-style: italic;
   font-display: block;
 }
+
+/* Data do rótulo de cada dia nas programações de Natal e Réveillon ("21 DEZ"). */
+@font-face {
+  font-family: 'Fibra One';
+  src: url('../assets/fonts/FibraOne-UltraLight.otf') format('opentype');
+  font-weight: 200;
+  font-style: normal;
+  font-display: block;
+}

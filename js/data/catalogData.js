@@ -1172,7 +1172,7 @@ export function tamanhoMm(item) {
 
 // Ordem dos formatos dentro de uma arte: impresso primeiro, depois redes sociais
 // e telas, das em pé para as deitadas.
-const ORDEM_FORMATO = ['Impressão A4', 'Feed e WhatsApp', 'Stories', 'TV vertical', 'TV horizontal', 'Banner do app', 'Wallpaper'];
+const ORDEM_FORMATO = ['Impressão A4', 'Impressão A5', 'Feed e WhatsApp', 'Stories', 'TV vertical', 'TV horizontal', 'Banner do app', 'Wallpaper'];
 const ordemFormato = (f) => {
   const i = ORDEM_FORMATO.indexOf(f);
   return i < 0 ? ORDEM_FORMATO.length : i;

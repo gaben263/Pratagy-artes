@@ -9,7 +9,7 @@ Sistema interno de artes oficiais do Pratagy Beach. Oito módulos:
 | **Hospitalidade** | 8 artes prontas (cartões de hóspede, check-out, QR Code) mais o gerador da carta de boas-vindas manuscrita em A4 |
 | **Acqua Park** | Gera comunicados 1080×1440 px (WhatsApp) sobre fundo azul ou branco |
 | **RH** | Três peças 1080×1440 px: **Atenção** (comunicado só-texto), **Talento do Mês** (foto no polaroid + nome e setor) e **Aniversariantes do Dia** (de 1 a 9 colaboradores com foto circular, distribuídos automaticamente, com a data do aniversário ao lado do setor). Fotos e nomes ficam só em memória — recarregar apaga (LGPD) |
-| **Esportes e Lazer** | Programação mensal de lazer (shows, música ao vivo, piscina, fitness, bingo, cinema, programação infantil de 4 a 6 e de 7 a 12 anos e os eventos do mês: Solstício, Sunset, H3Samba, Festa das Cores, Festa da Espuma, Cine Praia, Circuito Kids, Dance Party, Papai Noel no Pratagy), em A4 para impressão e nos formatos de tela (TV vertical e horizontal, stories, feed). O catálogo do mês é desenhado na hora com a programação do editor; peças de tela baixam só a imagem, as A4 também em PDF |
+| **Esportes e Lazer** | Programação mensal de lazer (shows, música ao vivo, piscina, fitness, bingo, cinema, programação infantil de 4 a 6 e de 7 a 12 anos e os eventos do mês: Solstício, Sunset, H3Samba, Festa das Cores, Festa da Espuma, Cine Praia, Circuito Kids, Dance Party, Papai Noel no Pratagy) e as programações de Natal e Réveillon (um cartão por dia, também em A5), em A4 para impressão e nos formatos de tela (TV vertical e horizontal, stories, feed). O catálogo do mês é desenhado na hora com a programação do editor; peças de tela baixam só a imagem, as de impressão também em PDF, no tamanho do papel (A4 ou A5) |
 | **Black Friday** | Seis cards 1080×1440 px de comemoração de vendedor da campanha 2026: **Já Vendi** (vendedor + conquista de 50K a 2MI), **Já Vendi Dourado** (o mesmo na arte dourada), **Meta Batida**, **Meta Batida Dourado** (a mesma comemoração na arte dourada), **Meta com Ajuda** (vendedor + o colega que ajudou) e **Top 3**. Meta Batida, Meta Batida Dourado e Meta com Ajuda têm o nível da meta: "META BATIDA!", "SUPER META BATIDA!" ou "MEGA META BATIDA!". Vendedor escolhido num seletor com foto; a foto já vem enquadrada no rosto. E o **Botton** (6,5 cm, para impressão): foto do colaborador na moldura de lâmpadas + nome livre numa pílula dourada, um arquivo por botton ou vários colaboradores na mesma folha A4. E o **Retrato** (A4): a foto do colaborador na moldura de retratos da campanha, com o nome na pílula dourada |
 | **Placas Gerais** | Placa de porta das salas (36,5 × 12,5 cm): digita o nome, vê a placa na hora e baixa em PDF no tamanho real. Vários nomes vão para um lote, baixado num PDF só (uma placa por página) ou num ZIP com um PDF por placa |
 
@@ -162,6 +162,10 @@ do cdnjs só na hora do download em lote.
 - `js/lazer/pecas.js`: os modelos de cada atração, desenhados em Canvas sobre os fundos oficiais.
   Texto longo encolhe para caber; abaixo de 70% do corpo o download é bloqueado e o aviso diz qual
   campo encurtar.
+- `js/lazer/festivas.js`: as programações de Natal e Réveillon (um cartão por dia). Um layout só,
+  medido no A4 e aplicado em escala no A5 e nas TVs. Na atividade, `*texto*` sai em negrito e ` / `
+  quebra a linha. No Natal A4/A5, as estrelas e presentes da frente vêm de
+  `assets/lazer/icones/natal-<formato>-frente.png`, desenhado por cima dos cartões.
 - `js/lazer/kit.js`: desenho de texto (tracking, linha de base, encaixe), caixas e imagens.
 - `js/lazer/medidas.js` (gerado): posições de caixas e ícones medidas nos PSDs.
 - `assets/lazer/fundos/`: as peças sem os textos editáveis, uma por formato. `assets/lazer/icones/`:

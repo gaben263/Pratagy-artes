@@ -11,7 +11,7 @@
 
 import { CATEGORIAS, tamanhoMm } from '../data/catalogData.js';
 import { desenharViva } from '../lazer/catalogoVivo.js';
-import { nomeArquivo, jpg } from '../lazer/exportar.js';
+import { nomeArquivo, jpg, pdfDaPeca } from '../lazer/exportar.js';
 import { catalogArquivo, catalogPDF } from '../canvas/export.js';
 import { baixarRegistrando } from '../nuvem/downloads.js';
 import { carregarJSZip, baixarArquivos } from './zip.js';
@@ -24,12 +24,8 @@ export function contarArquivos(itens, comPdf) {
   return itens.reduce((n, i) => n + (vaiPdf(i, comPdf) ? 2 : 1), 0);
 }
 
-function pdfA4(c) {
-  const { jsPDF } = window.jspdf;
-  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [210, 297] });
-  pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
-  return pdf.output('blob');
-}
+/** PDF de um canvas já desenhado, como Blob, na página do tamanho da peça (A4 ou A5). */
+const pdfBlob = (c) => pdfDaPeca(c).output('blob');
 
 /** Arquivos de um item: [{ nome, blob, pdf? }]. Lança erro com mensagem para a pessoa. */
 async function arquivosDe(item, comPdf, prog) {
@@ -39,7 +35,7 @@ async function arquivosDe(item, comPdf, prog) {
     if (erros.length) throw new Error('texto grande demais');
     const nome = nomeArquivo(a, fmt, pag, prog.mes);
     const out = [{ nome: `${nome}.jpg`, blob: await jpg(canvas) }];
-    if (vaiPdf(item, comPdf)) out.push({ nome: `${nome}.pdf`, blob: pdfA4(canvas), pdf: true });
+    if (vaiPdf(item, comPdf)) out.push({ nome: `${nome}.pdf`, blob: pdfBlob(canvas), pdf: true });
     return out;
   }
   const out = [await catalogArquivo(item, item.titulo)];
