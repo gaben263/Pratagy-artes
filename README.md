@@ -4,7 +4,7 @@ Sistema interno de artes oficiais do Pratagy Beach. Oito módulos:
 
 | Módulo | O que faz |
 |---|---|
-| **Alimentos & Bebidas** | Dois caminhos: gera a identificação de pratos a partir da biblioteca oficial (.docx), com tradução em espanhol — individual, em folha A4 com várias placas da mesma arte ou em folha A4 montada com pratos e tamanhos diferentes —, ou baixa uma das 5 artes prontas |
+| **Alimentos & Bebidas** | Dois caminhos: gera a identificação de pratos a partir da biblioteca oficial (.docx), com tradução em espanhol — individual, em folha A4 com várias placas da mesma arte ou em folha A4 montada com pratos e tamanhos diferentes, também nos modelos 8x5 de Natal e Réveillon —, ou baixa uma das 7 artes prontas |
 | **Manutenção** | Catálogo buscável de 22 avisos e sinalizações prontos para baixar. Só consulta — não gera arte |
 | **Hospitalidade** | 8 artes prontas (cartões de hóspede, check-out, QR Code) mais o gerador da carta de boas-vindas manuscrita em A4 |
 | **Acqua Park** | Gera comunicados 1080×1440 px (WhatsApp) sobre fundo azul ou branco |

@@ -287,7 +287,8 @@ export function renderCanvas(canvas, { image, formato, texto, textoEs, tipo, tit
     drawTextBlock(ctx, {
       ...ptResult,
       weight: WEIGHT_PRINCIPAL,
-      color: '#004F9F',
+      // Modelos temáticos (Natal, Réveillon) declaram a cor do próprio tema.
+      color: formato.corTexto || '#004F9F',
       align: 'center',
       safeAreaPx: ptArea,
       verticalAlign: hasEs ? 'bottom' : 'middle',
@@ -311,7 +312,7 @@ export function renderCanvas(canvas, { image, formato, texto, textoEs, tipo, tit
       drawTextBlock(ctx, {
         ...esResult,
         weight: WEIGHT_SECUNDARIO,
-        color: '#008BCE',
+        color: formato.corTextoEs || '#008BCE',
         align: 'center',
         safeAreaPx: esArea,
         verticalAlign: 'top',

@@ -67,6 +67,15 @@ function cardFormato(formato, selected) {
   `;
 }
 
+/** Formatos em grupo (fim de ano) aparecem numa seção própria, abaixo dos tamanhos fixos. */
+function gradeFormatos(formatos, selecionado) {
+  return `
+    <div class="grid gap-3 sm:grid-cols-2 ${formatos.length > 2 ? 'lg:grid-cols-3' : ''}">
+      ${formatos.map((formato) => cardFormato(formato, selecionado === formato.id)).join('')}
+    </div>
+  `;
+}
+
 export function renderFormatoStep(container) {
   const state = getState();
   const setor = getSetor(state.setorId);
@@ -103,11 +112,20 @@ export function renderFormatoStep(container) {
       <h1 class="font-fibra text-2xl font-extrabold text-brand-deep">${titulo}</h1>
       <p class="mt-1 mb-5 text-slate-500">${subtitulo}</p>
 
-      <div class="grid gap-3 sm:grid-cols-2 ${setor.formatos.length > 2 ? 'lg:grid-cols-3' : ''}">
-        ${setor.formatos
-          .map((formato) => cardFormato(formato, state.formatoId === formato.id))
-          .join('')}
-      </div>
+      ${gradeFormatos(setor.formatos.filter((f) => !f.grupo), state.formatoId)}
+      ${Object.entries(setor.gruposFormato || {})
+        .map(([id, grupo]) => {
+          const formatos = setor.formatos.filter((f) => f.grupo === id);
+          if (!formatos.length) return '';
+          return `
+            <section class="mt-8" aria-labelledby="grupo-${id}">
+              <h2 id="grupo-${id}" class="font-fibra text-lg font-extrabold text-brand-deep">${grupo.titulo}</h2>
+              <p class="mt-0.5 mb-3 text-sm text-slate-500">${grupo.descricao}</p>
+              ${gradeFormatos(formatos, state.formatoId)}
+            </section>
+          `;
+        })
+        .join('')}
     </div>
   `;
 

@@ -83,7 +83,12 @@ function placasDe(setor, pecas) {
 
 /** Quantas placas de cada formato ainda entram sem abrir outra folha. */
 function vagas(setor, placas, totalFolhas) {
-  return setor.formatos
+  // Natal e Réveillon têm a medida da 8x5: conta-se uma vez por medida, com o
+  // nome do tamanho fixo, senão o aviso diria "3 de 8×5 ou 3 de Natal 8×5...".
+  const medidas = setor.formatos.filter(
+    (f, i, todos) => todos.findIndex((o) => o.mmLargura === f.mmLargura && o.mmAltura === f.mmAltura) === i,
+  );
+  return medidas
     .map((formato) => {
       const extra = { chave: '', pt: '', mmLargura: formato.mmLargura, mmAltura: formato.mmAltura };
       let n = 0;
@@ -110,8 +115,8 @@ function seletorTamanho(setor, atual, indice = null) {
               ? 'border-brand-blue bg-brand-light/40 text-brand-deep'
               : 'border-transparent bg-slate-100 text-slate-500 hover:bg-brand-light/30 hover:text-brand-deep'
           }">
-          <span aria-hidden="true" class="block rounded-[1px] bg-current"
-            style="width:${f.mmLargura / 6}px;height:${f.mmAltura / 6}px"></span>
+          <span aria-hidden="true" class="block rounded-[1px] ${f.corTema ? '' : 'bg-current'}"
+            style="width:${f.mmLargura / 6}px;height:${f.mmAltura / 6}px${f.corTema ? `;background:${f.corTema}` : ''}"></span>
           ${medida(f)}
         </button>
       `;
@@ -145,7 +150,7 @@ function linhaPeca(setor, peca, indice) {
               </p>`
         }
       </div>
-      <div class="flex items-center gap-1" role="group" aria-label="Tamanho de ${nome}">
+      <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Tamanho de ${nome}">
         ${seletorTamanho(setor, peca.formatoId, indice)}
       </div>
       <div class="flex items-center" role="group" aria-label="Quantidade de ${nome}">
@@ -468,8 +473,8 @@ function telaHtml(setor) {
                   class="absolute z-20 mt-1 hidden max-h-72 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg"></div>
               </div>
               <div>
-                <p class="mb-1.5 text-sm font-bold text-slate-600">Tamanho (cm)</p>
-                <div data-tamanhos-novos class="flex gap-1" role="group" aria-label="Tamanho das próximas placas">
+                <p class="mb-1.5 text-sm font-bold text-slate-600">Tamanho e arte (cm)</p>
+                <div data-tamanhos-novos class="flex flex-wrap gap-1" role="group" aria-label="Tamanho das próximas placas">
                   ${seletorTamanho(setor, tamanhoNovo)}
                 </div>
               </div>

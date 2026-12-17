@@ -92,6 +92,9 @@ function dicaDoModelo(setor, formato) {
   if (setor.id === 'acquapark') {
     return 'O texto é posicionado automaticamente dentro do cartão branco, sem encostar no título impresso nem na fita e na logo do parque.';
   }
+  if (formato.grupo === 'fim-de-ano') {
+    return 'O texto é posicionado automaticamente dentro do cartão cinza, abaixo do selo do tema e acima da logo.';
+  }
   return formato.digital
     ? 'O texto é posicionado automaticamente na área livre do cartão, sem encostar no que já vem impresso na arte.'
     : 'O texto é posicionado automaticamente dentro da área segura, sem sobrepor as ondas, o sol ou as palmeiras do fundo.';

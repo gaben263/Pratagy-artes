@@ -90,6 +90,29 @@ const ITENS = [
     arquivoOriginal: 'Cardápio Tapioca - A4.png',
     tags: ['cardápio', 'menu', 'tapioca', 'alimentos e bebidas', 'a&b', 'buffet', 'café da manhã'],
   },
+  // Folhetos das estações de tapioca e omelete do café da manhã (pasta
+  // 001-PRG-A&B de dez/2026). O "Cardápio de Tapioca" acima é a peça antiga,
+  // com outra lista de sabores; continua no catálogo até o A&B aposentá-la.
+  {
+    id: 'folheto-tapioca',
+    categoria: 'ab',
+    titulo: 'Folheto de Tapioca — Recheios',
+    size: 'A4 Vertical',
+    largura: 2480,
+    altura: 3508,
+    arquivoOriginal: 'Pratagy - Folheto - Tapioca_a4.png',
+    tags: ['folheto', 'tapioca', 'recheios', 'salgadas', 'doces', 'cardápio', 'menu', 'café da manhã', 'buffet', 'estação', 'a&b', '2 por vez'],
+  },
+  {
+    id: 'folheto-omelete',
+    categoria: 'ab',
+    titulo: 'Folheto de Omelete — Acompanhamentos',
+    size: 'A4 Vertical',
+    largura: 2480,
+    altura: 3508,
+    arquivoOriginal: 'Pratagy - Folheto - Omelete_a4.png',
+    tags: ['folheto', 'omelete', 'ovo', 'acompanhamentos', 'cardápio', 'menu', 'café da manhã', 'buffet', 'estação', 'a&b', '2 por vez'],
+  },
   {
     id: 'copos-retornaveis',
     categoria: 'ab',

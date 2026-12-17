@@ -114,7 +114,67 @@ export const SETORES = {
         mmAltura: 150,
         safeAreaMm: { top: 33, bottom: 39, left: 18, right: 18 },
       },
+      // Edição de fim de ano: o mesmo 8x5 cm de balcão, sobre as artes de
+      // Natal e Réveillon do buffet (pasta 002-PRG-A&B de dez/2026). O texto vem
+      // da mesma biblioteca de pratos. `grupo` separa esses modelos dos tamanhos
+      // fixos na tela de formato; `corTema` pinta o retângulo do seletor de
+      // tamanho na folha A4, para distinguir três placas de mesma medida.
+      //
+      // As duas artes têm um cartão cinza (#EDEEEF) de x=69 a x=876 px, que
+      // termina a 476 px (Natal) e 470 px (Réveillon); o selo do tema no topo vai
+      // até y=139 e y=146 px. Caixa = selo + ~2,4 mm até o rodapé − ~2,4 mm.
+      // Laterais de 10,8 mm como no 8x5 normal: a bola vermelha do Natal invade
+      // o cartão a partir de x=857 px, e 10,8 mm (128 px) ainda deixa 40 px de
+      // folga até ela.
+      //
+      // Cores tiradas das próprias artes, conferidas sobre o cinza do cartão:
+      // verde do rodapé 7,6:1 e vermelho 5,6:1 no Natal; o dourado do rodapé do
+      // Réveillon (#BD9757) dá só 2,3:1, então o nome do prato sai num bronze
+      // mais fechado da mesma família (5,6:1).
+      {
+        id: '8x5-natal',
+        nome: 'Natal 8x5 cm',
+        descricao: 'Placa de balcão com a arte de Natal',
+        grupo: 'fim-de-ano',
+        imagem: 'assets/images/ab/8x5cm-natal.png',
+        largura: 945,
+        altura: 591,
+        mmLargura: 80,
+        mmAltura: 50,
+        // Base a 14,6 mm, e não nos 12,1 mm da borda do cartão: o nome do prato
+        // se apoia na linha de 62% da caixa, e com a caixa até o fim do cartão
+        // um nome curto ficava 111 px abaixo do selo e só 86 px acima do rodapé
+        // (centro em y=320, contra 307 do espaço livre). Subir a base 2,5 mm
+        // traz o bloco para ~y=302, um pouco acima do centro, que é onde o olho
+        // o lê como centralizado.
+        safeAreaMm: { top: 14.2, bottom: 14.6, left: 10.8, right: 10.8 },
+        corTexto: '#10553B',
+        corTextoEs: '#B3242B',
+        corTema: '#B3242B',
+      },
+      {
+        id: '8x5-reveillon',
+        nome: 'Réveillon 8x5 cm',
+        descricao: 'Placa de balcão com a arte de Réveillon',
+        grupo: 'fim-de-ano',
+        imagem: 'assets/images/ab/8x5cm-reveillon.png',
+        largura: 945,
+        altura: 591,
+        mmLargura: 80,
+        mmAltura: 50,
+        safeAreaMm: { top: 14.7, bottom: 12.6, left: 10.8, right: 10.8 },
+        corTexto: '#7A5826',
+        corTextoEs: '#9A7438',
+        corTema: '#BD9757',
+      },
     ],
+    // Títulos dos grupos de formato que não são os tamanhos fixos.
+    gruposFormato: {
+      'fim-de-ano': {
+        titulo: 'Fim de ano',
+        descricao: 'Mesmo tamanho da 8x5 cm, com a arte de Natal ou de Réveillon do buffet.',
+      },
+    },
   },
 
   // Já teve outros dois nomes (HISTORICO 3.7 e 3.11) e voltou a "Manutenção":
