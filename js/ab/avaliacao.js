@@ -304,6 +304,68 @@ export function recortarCartao(pagina) {
   return c;
 }
 
+// ------------------------------------------------------------ folha A4
+// A4 deitado com 10 cartões (5 × 2) encostados, para cortar com régua ou
+// guilhotina: 6 cortes verticais e 3 horizontais servem a todos. Em pé caberiam
+// 12 (4 × 3), mas sobrariam só 5 mm de margem lateral, e as marcas dos cortes
+// horizontais cairiam na faixa que a maioria das impressoras não imprime.
+// Deitado, as margens são de 23,5 mm e 15 mm.
+//
+// Cada cartão entra como imagem a 600 DPI (a mesma imagem reaproveitada nas 10
+// posições, então o arquivo não fica 10 vezes maior) e as marcas de corte são
+// linhas vetoriais. Com os dois cartões marcados sai uma página de cada: dá
+// para imprimir só a frente ou frente e verso (a grade é centralizada, então o
+// verso cai no lugar).
+export const FOLHA = { w: 297, h: 210, colunas: 5, linhas: 2, cartaoW: 50, cartaoH: 90 };
+export const CARTOES_POR_FOLHA = FOLHA.colunas * FOLHA.linhas;
+
+/**
+ * Monta o PDF da folha A4: uma página por plataforma, com 10 cartões iguais.
+ * @param {object} dados        título e mensagem
+ * @param {string[]} plataformas ids, na ordem das páginas
+ */
+export async function pdfFolhaA4(dados, plataformas) {
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const gw = FOLHA.colunas * FOLHA.cartaoW;
+  const gh = FOLHA.linhas * FOLHA.cartaoH;
+  const x0 = (FOLHA.w - gw) / 2;
+  const y0 = (FOLHA.h - gh) / 2;
+  const pagina = document.createElement('canvas');
+
+  for (const [i, id] of plataformas.entries()) {
+    const rel = await desenharAvaliacao(pagina, id, dados);
+    if (rel.erros.length) throw new Error(rel.erros[0]);
+    if (i) pdf.addPage('a4', 'landscape');
+    const img = recortarCartao(pagina).toDataURL('image/jpeg', 0.95);
+    for (let l = 0; l < FOLHA.linhas; l++) {
+      for (let c = 0; c < FOLHA.colunas; c++) {
+        pdf.addImage(img, 'JPEG', x0 + c * FOLHA.cartaoW, y0 + l * FOLHA.cartaoH, FOLHA.cartaoW, FOLHA.cartaoH, `cartao-${id}`, 'FAST');
+      }
+    }
+    marcasDeCorte(pdf, x0, y0, gw, gh);
+  }
+  return pdf;
+}
+
+/** Marcas fora da grade, na direção de cada linha de corte, com 2 mm de folga. */
+function marcasDeCorte(pdf, x0, y0, gw, gh) {
+  const folga = 2;
+  const comp = 6;
+  pdf.setDrawColor(0);
+  pdf.setLineWidth(0.15);
+  for (let c = 0; c <= FOLHA.colunas; c++) {
+    const x = x0 + c * FOLHA.cartaoW;
+    pdf.line(x, y0 - folga - comp, x, y0 - folga);
+    pdf.line(x, y0 + gh + folga, x, y0 + gh + folga + comp);
+  }
+  for (let l = 0; l <= FOLHA.linhas; l++) {
+    const y = y0 + l * FOLHA.cartaoH;
+    pdf.line(x0 - folga - comp, y, x0 - folga, y);
+    pdf.line(x0 + gw + folga, y, x0 + gw + folga + comp, y);
+  }
+}
+
 // ---------------------------------------------------------------- rascunho
 const CHAVE = 'pratagy-ab-avaliacao';
 

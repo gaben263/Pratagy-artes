@@ -19,6 +19,8 @@ import {
   PLATAFORMAS,
   PADRAO,
   PAGINA_MM,
+  CARTOES_POR_FOLHA,
+  pdfFolhaA4,
   desenharAvaliacao,
   recortarCartao,
   carregarAvaliacao,
@@ -178,12 +180,17 @@ async function baixar(tipo, btn) {
         setor: 'Alimentos & Bebidas',
         peca: `Cartão de avaliação: ${escolhidas.map((p) => p.nome).join(' e ')}`,
         formato: '5x9 cm',
-        tipo: tipo.toUpperCase(),
-        quantidade: escolhidas.length,
+        tipo: tipo === 'folha' ? 'PDF (folha A4)' : tipo.toUpperCase(),
+        quantidade: escolhidas.length * (tipo === 'folha' ? CARTOES_POR_FOLHA : 1),
         conteudo: `${dados.titulo.replace(/\n/g, ' ')} | ${dados.mensagem.replace(/\*/g, '')}`,
       },
       async () => {
         const pagina = document.createElement('canvas');
+        if (tipo === 'folha') {
+          const pdf = await pdfFolhaA4(dados, escolhidas.map((p) => p.id));
+          pdf.save(`${nomeArquivo(escolhidas.map((p) => p.id))}-folha-a4.pdf`);
+          return;
+        }
         if (tipo === 'pdf') {
           const { jsPDF } = window.jspdf;
           const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [PAGINA_MM.w, PAGINA_MM.h] });
@@ -208,9 +215,15 @@ async function baixar(tipo, btn) {
       }
     );
     const quais = escolhidas.map((p) => p.nome).join(' e ');
-    showToast(tipo === 'pdf' ? `PDF do ${quais} baixado.` : `PNG do ${quais} baixado${escolhidas.length > 1 ? 's' : ''}.`, {
-      type: 'success',
-    });
+    const aviso = {
+      folha:
+        escolhidas.length > 1
+          ? `Folha A4 baixada: uma página do ${escolhidas[0].nome} e uma do ${escolhidas[1].nome}. Imprima só a frente ou frente e verso.`
+          : `Folha A4 do ${quais} baixada.`,
+      pdf: `PDF do ${quais} baixado.`,
+      png: `PNG do ${quais} baixado${escolhidas.length > 1 ? 's' : ''}.`,
+    }[tipo];
+    showToast(aviso, { type: 'success', duration: tipo === 'folha' && escolhidas.length > 1 ? 6000 : 3200 });
     comemorar();
   } catch (err) {
     console.error(err);
@@ -222,10 +235,10 @@ async function baixar(tipo, btn) {
 }
 
 // ------------------------------------------------------------------ passo
-function botaoBaixar(tipo, ic, titulo, desc) {
+function botaoBaixar(tipo, ic, titulo, desc, extra = '') {
   return `
     <button type="button" data-baixar="${tipo}"
-      class="group flex items-center gap-3 rounded-xl border-2 border-slate-200 bg-white p-3 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-brand-blue hover:shadow-md disabled:pointer-events-none disabled:opacity-50
+      class="${extra} group flex items-center gap-3 rounded-xl border-2 border-slate-200 bg-white p-3 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-brand-blue hover:shadow-md disabled:pointer-events-none disabled:opacity-50
         focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue">
       <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-light text-brand-deep transition-colors group-hover:bg-brand-blue group-hover:text-white">
         ${icon(ic, { size: 19 })}
@@ -318,7 +331,8 @@ export function renderAvaliacaoStep(container) {
           </div>
           <div data-avisos class="mt-3"></div>
           <div class="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
-            ${botaoBaixar('pdf', 'printer', 'Baixar PDF', 'Para a gráfica, com marcas de corte')}
+            ${botaoBaixar('folha', 'printer', 'Folha A4 para imprimir', `${CARTOES_POR_FOLHA} cartões por folha, com marcas de corte`, 'sm:col-span-2 lg:col-span-1')}
+            ${botaoBaixar('pdf', 'filePdf', 'PDF para a gráfica', 'Um cartão por página, como o original')}
             ${botaoBaixar('png', 'image', 'Baixar PNG', 'Só o cartão, 50×90 mm')}
           </div>
           <button type="button" data-restaurar

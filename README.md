@@ -196,8 +196,11 @@ plataforma é fixo.
 - `js/ui/steps/avaliacaoStep.js`: o editor.
 - Os fundos são as páginas do PDF original sem os textos e sem o logo antigo do grupo, com as marcas de
   corte. O logo atual (`logo-grupo.png`) é desenhado por cima.
-- O PDF sai como o original: uma página de 73,3×113,3 mm por cartão, com marcas de corte. O PNG é só
-  o cartão.
+- O PDF para a gráfica sai como o original: uma página de 73,3×113,3 mm por cartão, com marcas de
+  corte. O PNG é só o cartão.
+- A folha A4 para imprimir no resort é deitada, com 10 cartões (5 × 2) encostados e marcas de corte
+  vetoriais. Com os dois cartões marcados, sai uma página de cada (dá para imprimir frente e verso).
+  Em pé caberiam 12, mas as marcas laterais cairiam na margem que a impressora não imprime.
 
 Se um QR code mudar, gere o fundo de novo a partir do PDF novo e confira se ele ainda é lido.
 
