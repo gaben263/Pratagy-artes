@@ -933,8 +933,8 @@ const EVENTOS = [
     a4: [1940, 2790], tvv: [1080, 1540],
   },
   // Janeiro de 2027. Bobbie Goods: PSD do Marketing. Festa Kids: a arte do Circuito
-  // Kids com "Festa" no título. DJ com Sax e Festa Tropical: montadas com imagens
-  // gratuitas do Adobe Stock (números no HISTORICO, 3.51).
+  // Kids com "Festa" no título. DJ com Sax, Festa Tropical e Tardezinha: montadas
+  // com imagens gratuitas do Adobe Stock (números no HISTORICO, 3.51).
   {
     id: 'bobbie', nome: 'Pintando Bobbie Goods', resumo: 'Datas, horário e local',
     estilo: { cor: COR.deep, destaque: COR.deep, tam: 1.05 },
@@ -954,6 +954,11 @@ const EVENTOS = [
     id: 'festakids', nome: 'Festa Kids', resumo: 'Datas, horário e local',
     estilo: { cor: '#0B1F68', icone: '#DE2C7C', destaque: '#DE2C7C', tam: 1.25 },
     a4: [1600, 2790], tvv: [800, 1530],
+  },
+  {
+    id: 'tardezinha', nome: 'Tardezinha Pratagy', resumo: 'Atração, datas, horário e local',
+    estilo: { cor: BRANCO, destaque: '#FFD147', sombra: true, tam: 1.05 },
+    a4: [2330, 2800], tvv: [1190, 1550],
   },
 ];
 

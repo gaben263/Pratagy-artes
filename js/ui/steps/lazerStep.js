@@ -197,6 +197,7 @@ const FORMULARIOS = {
   circuito: EVENTO('circuito', { chamada: 'Tarde de brincadeiras com pula-pula e inflável', quando: 'Domingo, dia 13/12', hora: '14h às 16h', local: 'Gramado Multicultural' }),
   dance: EVENTO('dance', { chamada: 'Com a equipe Peixe-Boi', quando: 'Dias 8 e 15/12', local: 'Piscina' }),
   bobbie: EVENTO('bobbie', { quando: 'Dias 4, 11, 18 e 25/01', local: 'Gramado Multicultural' }),
+  tardezinha: EVENTO('tardezinha', { chamada: 'Samba com Música Boa a 3', quando: 'Segundas, dias 11, 18 e 25/01', hora: '16h15', local: 'Praia' }),
   djsax: EVENTO('djsax', { chamada: 'Com DJ Alex Goldmann e Ruan Pablo', quando: 'Terças, dias 12 e 19/01', hora: '16h15', local: 'Piscina' }),
   tropical: EVENTO('tropical', { chamada: 'Com DJ Alex Goldmann', quando: 'Segunda, dia 4/01', hora: '20h00', local: 'Bar da Piscina' }),
   festakids: EVENTO('festakids', { quando: 'Quintas, dias 7 e 21/01', local: 'Bar da Piscina' }),

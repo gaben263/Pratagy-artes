@@ -105,6 +105,7 @@ export default {
   dance: { chamada: 'Com a equipe Peixe-Boi', quando: 'Quintas, dias 14 e 28/01', hora: '16h15', local: 'Praia' },
 
   bobbie: { chamada: '', quando: 'Dias 4, 11, 18 e 25/01', hora: '16h00', local: 'Gramado Multicultural' },
+  tardezinha: { chamada: 'Samba com Música Boa a 3', quando: 'Segundas, dias 11, 18 e 25/01', hora: '16h15', local: 'Praia' },
   djsax: { chamada: 'Com DJ Alex Goldmann e Ruan Pablo', quando: 'Terças, dias 12 e 19/01', hora: '16h15', local: 'Piscina' },
   tropical: { chamada: 'Com DJ Alex Goldmann', quando: 'Segunda, dia 4/01', hora: '20h00', local: 'Bar da Piscina' },
   festakids: { chamada: '', quando: 'Quintas, dias 7 e 21/01', hora: '16h00', local: 'Bar da Piscina' },

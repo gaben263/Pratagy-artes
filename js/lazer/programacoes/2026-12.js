@@ -68,7 +68,7 @@ export default {
   // Peças que não acontecem neste mês: continuam no editor, mas saem do catálogo
   // (o editor tem a chave "Faz parte da programação do mês" em cada peça).
   // Fitness e Step não estão no Word de dezembro e ainda trazem as datas de novembro.
-  foraDoMes: ['fitness', 'step', 'bobbie', 'djsax', 'tropical', 'festakids', 'bingoinfantil'],
+  foraDoMes: ['fitness', 'step', 'bobbie', 'djsax', 'tropical', 'festakids', 'bingoinfantil', 'tardezinha'],
 
   // Fitness e Step não estão na programação de dezembro: seguem os de novembro
   // até o Lazer mandar as aulas do mês.
@@ -122,6 +122,7 @@ export default {
 
   // Peças que chegaram em janeiro: ficam no editor, fora do catálogo de dezembro.
   bobbie: { chamada: '', quando: '', hora: '', local: 'Gramado Multicultural' },
+  tardezinha: { chamada: '', quando: '', hora: '', local: 'Praia' },
   djsax: { chamada: '', quando: '', hora: '', local: 'Piscina' },
   tropical: { chamada: '', quando: '', hora: '', local: 'Bar da Piscina' },
   festakids: { chamada: '', quando: '', hora: '', local: 'Bar da Piscina' },

@@ -2218,7 +2218,11 @@ Michael Jackson ficam sem peça individual. A programação infantil será preen
 ainda não conhecia, quando ela não é do mês. Sem isso, dezembro mostraria as cinco vazias.
 
 **Testes.** Todas as peças dos dois meses sem bloqueio; no Edge com planilha simulada, janeiro com 23 peças
-(54 arquivos) e dezembro com as mesmas 27. **Ainda sem peça própria:** Tardezinha Pratagy.
+(54 arquivos) e dezembro com as mesmas 27.
+
+**Tardezinha Pratagy** (acrescentada depois, no mesmo dia): praia ao pôr do sol com cavaquinho e pandeiro,
+título em Damion. Fotos gratuitas do Adobe Stock: 377336015 (praia), 553515118 (cavaquinho) e 1148660086
+(pandeiro); folhas, onda e logo como nas outras. Com ela, janeiro tem 24 peças.
 
 ## 4. Bugs que eu mesmo introduzi
 
