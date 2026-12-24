@@ -24,15 +24,17 @@ const FAIXA_MUSICA = '#01509F';
 const INFANTIL = '#004F9F';
 
 // --------------------------------------------------------------------- selos
-// Selos "<Mês> no Pratagy". O select do editor troca o selo de todas as peças que
-// o levam (Programação Completa e Infantil) de uma vez. `ondas` é o canto de cima
+// Selos "<Mês> no Pratagy", das peças que o levam (Programação Completa e Infantil):
+// cada mês da programação usa o seu. `ondas` é o canto de cima
 // à esquerda das passagens no tratamento da Programação Completa, em fração da
 // largura e da altura do selo: fica sobre as ondas, que mudam de lugar entre meses.
 // Para um mês novo: PNG recortado rente ao desenho em assets/lazer/icones/ + uma linha aqui.
-// `mes` é o texto que o editor põe no campo Mês ao escolher o selo (e vice-versa).
+// `mes` é o nome do mês nas peças. `poster`: filme do mês no Cine Pratagy, usado
+// enquanto ninguém envia outro pelo editor.
 export const SELOS = [
-  { id: 'novembro', mes: 'Novembro', nome: 'Novembro no Pratagy', src: 'assets/lazer/icones/selo-novembro.png', ondas: [61 / 652, 182 / 307] },
-  { id: 'dezembro', mes: 'Dezembro', nome: 'Dezembro no Pratagy', src: 'assets/lazer/icones/selo-dezembro.png', ondas: [0.0551, 0.6182] },
+  { id: 'novembro', mes: 'Novembro', nome: 'Novembro no Pratagy', src: 'assets/lazer/icones/selo-novembro.png', ondas: [61 / 652, 182 / 307], poster: 'assets/lazer/icones/poster-dezembro.jpg' },
+  { id: 'dezembro', mes: 'Dezembro', nome: 'Dezembro no Pratagy', src: 'assets/lazer/icones/selo-dezembro.png', ondas: [0.0551, 0.6182], poster: 'assets/lazer/icones/poster-dezembro.jpg' },
+  { id: 'janeiro', mes: 'Janeiro', nome: 'Janeiro no Pratagy', src: 'assets/lazer/icones/selo-janeiro.png', ondas: [0.1091, 0.519], poster: 'assets/lazer/icones/poster-janeiro.jpg' },
 ];
 export const SELO_PADRAO = 'novembro';
 
@@ -221,7 +223,9 @@ function cardCompleta(ctx, x0, top, w, h, s, c, rel) {
 // Escala dos cards que se aceita sem apertar o resto; abaixo dela, primeiro cedem
 // os espaços e a manchete, e só depois os cards.
 const COMPLETA_CONFORTO = 0.85;
-const COMPLETA_MINIMO = 0.7;
+// O mínimo é menor que o das outras peças (0,7): janeiro de 2027 tem 21 cards, que
+// dão 0,654 na TV vertical e 0,668 na horizontal, e a letra continua legível.
+const COMPLETA_MINIMO = 0.65;
 const mix = (a, b, t) => a + (b - a) * t;
 
 /**
@@ -301,7 +305,7 @@ function completa(c) {
     if (k < COMPLETA_MINIMO) {
       rel.erros.push(`A Programação Completa (${c.nome}) não comporta ${cards.length} atrações. Remova alguma das outras atividades.`);
     } else if (k < 1) {
-      rel.reducoes.push({ campo: 'Quantidade de atrações', texto: '', fator: k });
+      rel.reducoes.push({ campo: 'Quantidade de atrações', texto: '', fator: k, minimo: COMPLETA_MINIMO });
     }
     let i = 0;
     for (let ln = 0; ln < L.linhas; ln++) {
@@ -455,7 +459,7 @@ function step(c) {
 function bingo(c) {
   return (ctx, d, R, rel) => {
     const ic = R.ic;
-    const b = d.bingo;
+    const b = d[c.chave || 'bingo'] || {};
     linhaIcones(ctx, c.cx, c.centro - c.dist / 2, [[ic.calendario, b.quando]], c.a, COR.deep, 34 * c.s, 0, { rel, campo: 'Datas' });
     linhaIcones(ctx, c.cx, c.centro + c.dist / 2, [[ic.relogio, b.hora], [ic.pin, b.local]], c.b, COR.deep, 34 * c.s, 100 * c.s, { rel, campo: 'Horário e local' });
   };
@@ -883,7 +887,8 @@ const icones = (id, nomes) => Object.fromEntries(nomes.map((n) => [n, `assets/la
 // de "PEÇAS LAZER" de dezembro) + o bloco de informações. `a4`/`tvv` = faixa livre
 // [top, bottom] entre o título e a onda, medida em cada arte. Os ícones são os do
 // Show de Mágica, recoloridos com `icone` (ou `cor`). `tam` aumenta o bloco
-// inteiro quando a faixa livre é grande.
+// inteiro quando a faixa livre é grande; `maxw` = largura livre [a4, tvv] quando a
+// arte tem desenho dos lados.
 const BRANCO = COR.branco;
 const PAINEL = { raio: 56, padX: 100, padY: 84, minW: 1500 };
 const EVENTOS = [
@@ -927,14 +932,37 @@ const EVENTOS = [
     estilo: { cor: BRANCO, destaque: '#FF5FCB', painel: { ...PAINEL, cor: '#0A0820', alpha: 0.6, borda: 'rgba(120, 220, 255, 0.6)' } },
     a4: [1940, 2790], tvv: [1080, 1540],
   },
+  // Janeiro de 2027. Bobbie Goods: PSD do Marketing. Festa Kids: a arte do Circuito
+  // Kids com "Festa" no título. DJ com Sax e Festa Tropical: montadas com imagens
+  // gratuitas do Adobe Stock (números no HISTORICO, 3.51).
+  {
+    id: 'bobbie', nome: 'Pintando Bobbie Goods', resumo: 'Datas, horário e local',
+    estilo: { cor: COR.deep, destaque: COR.deep, tam: 1.05 },
+    a4: [2560, 3260], tvv: [1425, 1700], maxw: [1690, 900],
+  },
+  {
+    id: 'djsax', nome: 'DJ com Sax', resumo: 'Atrações, datas, horário e local',
+    estilo: { cor: BRANCO, destaque: '#FFD147', sombra: true, tam: 1.05 },
+    a4: [2330, 2800], tvv: [1200, 1550],
+  },
+  {
+    id: 'tropical', nome: 'Festa Tropical', resumo: 'Atração, data, horário e local',
+    estilo: { cor: BRANCO, destaque: '#FFD43B', sombra: true, tam: 1.1 },
+    a4: [1760, 2720], tvv: [920, 1500], maxw: [1640, 740],
+  },
+  {
+    id: 'festakids', nome: 'Festa Kids', resumo: 'Datas, horário e local',
+    estilo: { cor: '#0B1F68', icone: '#DE2C7C', destaque: '#DE2C7C', tam: 1.25 },
+    a4: [1600, 2790], tvv: [800, 1530],
+  },
 ];
 
 const pecaEvento = (e) => ({
   id: e.id, nome: e.nome, resumo: e.resumo,
   formatos: [
-    F(A4, `${e.id}-a4`, evento({ ...e.estilo, chave: e.id, nome: `${e.nome} (Impressão A4)`, s: e.estilo.tam || 1, cx: 1240, maxw: 1960, top: e.a4[0], bottom: e.a4[1] }),
+    F(A4, `${e.id}-a4`, evento({ ...e.estilo, chave: e.id, nome: `${e.nome} (Impressão A4)`, s: e.estilo.tam || 1, cx: 1240, maxw: e.maxw?.[0] || 1960, top: e.a4[0], bottom: e.a4[1] }),
       { icones: icones('magica-a4', ['calendario', 'relogio', 'pin']) }),
-    F(TVV, `${e.id}-tvv`, evento({ ...e.estilo, chave: e.id, nome: `${e.nome} (TV vertical)`, s: 0.47 * (e.estilo.tam || 1), cx: 540, maxw: 940, top: e.tvv[0], bottom: e.tvv[1] }),
+    F(TVV, `${e.id}-tvv`, evento({ ...e.estilo, chave: e.id, nome: `${e.nome} (TV vertical)`, s: 0.47 * (e.estilo.tam || 1), cx: 540, maxw: e.maxw?.[1] || 940, top: e.tvv[0], bottom: e.tvv[1] }),
       { icones: icones('magica-tvv', ['calendario', 'relogio', 'pin']) }),
   ],
 });
@@ -1006,13 +1034,14 @@ export const ATRACOES = [
       F({ nome: 'Stories', w: 1080, h: 1920, uso: 'tela' }, 'step-stories', step({ cx: 540, maxw: 900, titulo: [1222, 93.2], quando: [1289, 45.4], hora: [1338, 31.4], aviso: [1455, 16.6] })),
     ],
   },
-  {
-    id: 'bingo', nome: 'Bingo', resumo: 'Datas, horário e local',
+  // O Bingo Infantil tem fundo próprio; os ícones e a posição das datas são os do Bingo.
+  ...[['bingo', 'Bingo'], ['bingoinfantil', 'Bingo Infantil']].map(([id, nome]) => ({
+    id, nome, resumo: 'Datas, horário e local',
     formatos: [
-      F(A4, 'bingo-a4', bingo({ cx: 1240, centro: 2700, s: 1, a: 94.2, b: 85.8, dist: 190 }), { icones: icones('bingo-a4', ['calendario', 'relogio', 'pin']) }),
-      F(TVV, 'bingo-tvv', bingo({ cx: 540, centro: 1500, s: 0.4913, a: 94.2 * 0.4913, b: 85.8 * 0.4913, dist: 190 * 0.4913 }), { icones: icones('bingo-tvv', ['calendario', 'relogio', 'pin']) }),
+      F(A4, `${id}-a4`, bingo({ chave: id, cx: 1240, centro: 2700, s: 1, a: 94.2, b: 85.8, dist: 190 }), { icones: icones('bingo-a4', ['calendario', 'relogio', 'pin']) }),
+      F(TVV, `${id}-tvv`, bingo({ chave: id, cx: 540, centro: 1500, s: 0.4913, a: 94.2 * 0.4913, b: 85.8 * 0.4913, dist: 190 * 0.4913 }), { icones: icones('bingo-tvv', ['calendario', 'relogio', 'pin']) }),
     ],
-  },
+  })),
   {
     id: 'cine', nome: 'Cine Pratagy', resumo: 'Filme do mês, dia e horário',
     formatos: [
@@ -1095,10 +1124,6 @@ export const ATRACOES = [
 export const PAGINAS_INFANTIL = ['Segunda e terça', 'Quarta e quinta', 'Sexta a domingo'];
 
 // ---------------------------------------------------------------- produção
-// Pôster do filme do mês no Cine Pratagy, usado enquanto ninguém envia outro pelo
-// editor. Dezembro: "Operação Presente". Troque o arquivo ao virar o mês.
-const POSTER_PADRAO = 'assets/lazer/icones/poster-dezembro.jpg';
-
 /** A peça entra no catálogo do mês? (o editor permite tirar as que não acontecem) */
 export const noMes = (d, id) => !(d.foraDoMes || []).includes(id);
 
@@ -1119,14 +1144,15 @@ export async function recursos(fmt, d, imagem) {
   }
   const seloInfo = fmt.comSelo ? seloDe(d) : null;
   const seloImg = seloInfo ? await imagem(seloInfo.src) : null;
-  const poster = fmt.comPoster ? await imagem(d.cine.poster || POSTER_PADRAO) : null;
+  const poster = fmt.comPoster ? await imagem(d.cine.poster || seloDe(d).poster) : null;
   const frente = fmt.frente ? await imagem(fmt.frente) : null;
   return { fundo, ic, selo: seloImg, seloInfo, poster, frente };
 }
 
 /**
  * Desenha a peça inteira no canvas (tamanho real) e devolve o relatório de encaixe.
- * Uma redução abaixo de 70% vira bloqueio: o texto ficaria pequeno demais para ler.
+ * Uma redução abaixo de 70% (ou do `minimo` dela) vira bloqueio: o texto ficaria
+ * pequeno demais para ler.
  */
 export function desenhar(canvas, fmt, d, R, pagina = 0) {
   canvas.width = fmt.w;
@@ -1137,7 +1163,7 @@ export function desenhar(canvas, fmt, d, R, pagina = 0) {
   fmt.desenhar(ctx, d, R, rel, pagina);
   if (R.frente) ctx.drawImage(R.frente, 0, 0, fmt.w, fmt.h);
   for (const r of rel.reducoes) {
-    if (r.fator < 0.7) {
+    if (r.fator < (r.minimo ?? 0.7)) {
       rel.erros.push(
         `"${r.campo}"${r.texto ? ` (${r.texto})` : ''} ficaria pequeno demais em ${fmt.nome}. Encurte o texto.`
       );

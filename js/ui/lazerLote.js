@@ -29,7 +29,7 @@ const grupoDe = (a) => a.grupo || 'atracao';
 const FORMATOS = [...new Set(ATRACOES.flatMap((a) => a.formatos.map((f) => f.nome)))];
 
 // A escolha fica guardada enquanto a página estiver aberta.
-let escolha = null; // { pecas: Set<id>, formatos: Set<nome>, pdf: boolean }
+let escolha = null; // { mes, pecas: Set<id>, formatos: Set<nome>, pdf: boolean }
 
 /** Arquivos que a escolha gera: [atração, formato, página]. */
 function tarefasDe(e) {
@@ -47,7 +47,7 @@ function tarefasDe(e) {
  */
 export function abrirLoteLazer(prog, miniatura) {
   const doMes = ATRACOES.filter((a) => noMes(prog, a.id)).map((a) => a.id);
-  if (!escolha) escolha = { pecas: new Set(doMes), formatos: new Set(FORMATOS), pdf: false };
+  if (escolha?.mes !== prog.mes) escolha = { mes: prog.mes, pecas: new Set(doMes), formatos: new Set(FORMATOS), pdf: false };
   let gerando = false;
 
   const itemHtml = (a) => {

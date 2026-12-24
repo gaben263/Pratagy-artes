@@ -1,7 +1,7 @@
 """Gera as miniaturas do menu de peças do editor de Lazer.
 
 Uma imagem por peça em assets/lazer/miniaturas/<id>.jpg (120x160, 3:4 do topo
-do 1º formato vertical), renderizada com a programação publicada.
+do 1º formato vertical), renderizada com a programação publicada do mês mais novo.
 
 Uso (com o servidor do projeto rodando):
     node server.js 5173
@@ -29,7 +29,7 @@ async (ids) => {
   for (const w of [200, 400, 600, 700, 750, 800]) await document.fonts.load(`${w} 50px "Fibra One"`);
   const P = await import('/js/lazer/pecas.js');
   const D = await import('/js/lazer/dados.js');
-  const d = D.PROGRAMACAO_PUBLICADA;
+  const d = D.programacaoPublicada(D.mesesDisponiveis().at(-1));
   const imagem = (src) => new Promise((ok, err) => {
     const i = new Image(); i.onload = () => ok(i); i.onerror = () => err(new Error(src)); i.src = '/' + src;
   });

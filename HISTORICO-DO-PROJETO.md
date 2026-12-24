@@ -2174,6 +2174,52 @@ onda a diferença é só ruído de JPEG. Veio sem PSD e o JPG é bem comprimido 
 
 ---
 
+### 3.50 Lazer: programação de janeiro de 2027, com dezembro ainda no ar
+
+**Pedido.** Acrescentar janeiro a partir do Word do Lazer e do selo novo, sem parar para perguntar, e
+listar no fim as peças que faltaram.
+
+**Dois meses ao mesmo tempo.** O editor só comportava um mês: virar em 24/12 tiraria do ar dezembro, o
+Natal e o Réveillon. Cada mês virou um arquivo em `js/lazer/programacoes/`, com rascunho, sincronia e
+linha na planilha próprios. O seletor que trocava o selo agora troca o mês inteiro. Dezembro manteve as
+chaves antigas do localStorage, para não perder rascunho. Ao trocar de mês, o que faltava enviar vai na
+hora, sempre para a linha do mês certo.
+
+**Selo e pôster.** O selo veio sem transparência (fundo preto, 1152 px): fundo recortado e imagem
+ampliada 2x. O pôster do filme é o do Word (365x547 px), ampliado; na impressão perde nitidez.
+
+**Decisões sobre o Word.** Xou da Xôxa nas sextas 8, 15, 22 e 29, porque o dia 1 é da Mágica no mesmo
+horário e local. Mágica nos dias 1, 7 e 21 (a lista do teatro só trazia o dia 1). "Boobie Goods" virou
+"Bobbie Goods". O aviso da Aula de Step ("não haverá atividade na piscina") saiu, por não estar no Word.
+
+**Programação Completa.** São 21 atividades; o limite de redução dessa peça passou de 0,70 para 0,65.
+
+**Sem arte própria (só na Programação Completa):** Pintando Bobbie Goods, Tardezinha Pratagy, DJ com Sax,
+Festa Tropical, Festa Kids e Bingo Infantil. **Programação infantil:** não veio; as peças ficam fora do
+catálogo, com a rotina de dezembro no editor como ponto de partida. (As artes foram resolvidas na 3.51.)
+
+### 3.51 Lazer: cinco peças novas em janeiro
+
+**Pedido.** Bobbie Goods com a arte do Marketing, Festa Kids a partir do Circuito Kids, Bingo Infantil com
+a arte do Bingo, e artes novas para DJ com Sax e Festa Tropical no padrão das outras. Fadas e Duendes e
+Michael Jackson ficam sem peça individual. A programação infantil será preenchida pelo próprio Lazer.
+
+- **Pintando Bobbie Goods:** PNGs do Marketing (era de março) com a data, o horário e o local apagados.
+- **Festa Kids:** `circuito-*.jpg` com "Festa" (Fredoka Bold, a fonte original não está instalada) no lugar
+  de "Circuito"; o fundo atrás da palavra veio do PSD.
+- **Bingo Infantil:** a primeira versão usava o fundo do Bingo; a pedido, ganhou arte própria
+  (`bingoinfantil-*.jpg`): título "BINGO INFANTIL" junto, fundo turquesa, urso com cartela, balões e globo
+  com bolinhas sorrindo, em desenho vetorial próprio. Ícones e posição das datas continuam os do Bingo.
+- **DJ com Sax** (título em Limelight) e **Festa Tropical** (Shrikhand): montagens com fotos da coleção
+  gratuita do Adobe Stock: 87772258 (sax), 370884325 (vinil), 510471795 (água), 866406324 (folhas),
+  617603544 (hibiscos) e 836036527 (estrelítzia). Onda e logo vêm da Festa das Cores.
+
+**Peça nova e meses já salvos.** `completar` (dados.js) põe em `foraDoMes` a peça que a programação salva
+ainda não conhecia, quando ela não é do mês. Sem isso, dezembro mostraria as cinco vazias.
+
+**Testes.** Todas as peças dos dois meses sem bloqueio; no Edge com planilha simulada, janeiro com 23 peças
+(54 arquivos) e dezembro com as mesmas 27. **Ainda sem peça própria:** Tardezinha Pratagy.
+
 ## 4. Bugs que eu mesmo introduzi
 
 Registro porque são os que mais ensinam sobre o código:

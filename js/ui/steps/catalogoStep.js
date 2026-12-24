@@ -18,9 +18,10 @@
 // atualizada por manipulação direta do DOM.
 
 import { CATEGORIAS, MES_CATALOGO_LAZER, buscarCatalogo, agruparCatalogo, tamanhoMm } from '../../data/catalogData.js';
-import { MES_VIVO, programacaoDoMes, itensVivos, buscarVivos, desenharViva, miniaturaViva } from '../../lazer/catalogoVivo.js';
+import { programacaoDoMes, itensVivos, buscarVivos, desenharViva, miniaturaViva } from '../../lazer/catalogoVivo.js';
 import { salvarPeca, nomeArquivo, infoLazer } from '../../lazer/exportar.js';
 import { seloDoMes } from '../../lazer/pecas.js';
+import { mesesDisponiveis, mesAberto, abrirMes, mesDeHoje } from '../../lazer/dados.js';
 import { getSetor } from '../../data/models.js';
 import { getState, goToStep, goBack, entrarNoGerador, entrarNoEditorLazer, entrarNaFolha, entrarNoPremium, entrarNaAvaliacao } from '../../state.js';
 import { icon } from '../icons.js';
@@ -57,17 +58,15 @@ function sairDaSelecao() {
 
 // ------------------------------------------------------- Lazer: mês do catálogo
 // O Lazer tem dois tipos de mês: o das artes fixas (arquivos aprovados, até o fim
-// do mês) e o do editor (desenhado na hora com a programação da planilha). Na
-// virada aparecem os dois, para o mês seguinte já poder ser impresso.
+// do mês) e os do editor (desenhados na hora com a programação da planilha). Na
+// virada aparecem os dois meses, para o seguinte já poder ser impresso.
 const NOMES_MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-const chaveDe = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 const ultimoDia = (chave) => new Date(Number(chave.slice(0, 4)), Number(chave.slice(5)), 0).getDate();
 
 function mesesLazer() {
-  const hoje = chaveDe(new Date());
-  const meses = [];
-  if (MES_CATALOGO_LAZER >= hoje && MES_CATALOGO_LAZER !== MES_VIVO) meses.push({ id: MES_CATALOGO_LAZER, fonte: 'arquivos' });
-  meses.push({ id: MES_VIVO, fonte: 'vivo' });
+  const hoje = mesDeHoje();
+  const meses = mesesDisponiveis().map((id) => ({ id, fonte: 'vivo' }));
+  if (MES_CATALOGO_LAZER >= hoje && !meses.some((m) => m.id === MES_CATALOGO_LAZER)) meses.push({ id: MES_CATALOGO_LAZER, fonte: 'arquivos' });
   return meses
     .sort((a, b) => a.id.localeCompare(b.id))
     .map((m) => {
@@ -85,14 +84,15 @@ function mesesLazer() {
 }
 
 let mesLazer = null; // id do mês escolhido
-let vivo = null; // Promise<{ prog, origem, em, itens }>, do mês do editor
+const vivos = new Map(); // mês → Promise<{ prog, origem, em, itens }>, dos meses do editor
 
 const mesEscolhido = () => mesesLazer().find((m) => m.id === mesLazer) || mesesLazer()[0];
 const ehVivo = (categoria) => categoria === 'lazer' && mesEscolhido().fonte === 'vivo';
 
 function carregarVivo() {
-  if (!vivo) vivo = programacaoDoMes().then((r) => ({ ...r, itens: itensVivos(r.prog) }));
-  return vivo;
+  const { id } = mesEscolhido();
+  if (!vivos.has(id)) vivos.set(id, programacaoDoMes(id).then((r) => ({ ...r, itens: itensVivos(r.prog) })));
+  return vivos.get(id);
 }
 
 // --------------------------------------------------------------- Miniaturas
@@ -114,6 +114,7 @@ async function preencherMiniaturas(raiz) {
   const imgs = [...raiz.querySelectorAll('img[data-vivo]')];
   if (!imgs.length) return;
   const { prog, itens } = await carregarVivo();
+  if (!imgs[0].isConnected) return; // trocou de mês enquanto carregava
   for (const img of imgs) {
     const item = itens.find((i) => i.id === img.dataset.vivo);
     if (!item) continue;
@@ -892,8 +893,9 @@ async function pintarOrigem(container) {
     return;
   }
   el.textContent = '';
+  const mes = mesEscolhido().id;
   const r = await carregarVivo();
-  if (mesEscolhido().fonte !== 'vivo') return;
+  if (mesEscolhido().id !== mes) return;
   const d = r.em ? new Date(r.em) : null;
   const quando = d && !isNaN(d)
     ? ` em ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
@@ -935,9 +937,8 @@ export function renderCatalogoStep(container) {
   const categoria = setor.categoriaCatalogo || 'todos';
   const lazer = categoria === 'lazer';
   if (lazer) {
-    vivo = null; // a programação pode ter sido salva desde a última vez
-    const hoje = chaveDe(new Date());
-    mesLazer = mesesLazer().find((m) => m.id === hoje)?.id || MES_VIVO;
+    vivos.clear(); // a programação pode ter sido salva desde a última vez
+    mesLazer = mesAberto(); // o corrente, ou o que estava aberto no editor
   }
   container.dataset.categoria = categoria;
   const gerador = setor.acaoGerador && setor.formatos.length ? setor.acaoGerador : setor.acaoEditor || null;
@@ -1051,6 +1052,7 @@ export function renderCatalogoStep(container) {
   const escolherMes = (id) => {
     if (id === mesLazer || gerandoLote) return;
     mesLazer = id;
+    if (mesesDisponiveis().includes(id)) abrirMes(id); // o editor abre no mesmo mês
     sairDaSelecao(); // as artes de outro mês são outras
     caixaMes.innerHTML = seletorMes();
     caixaMes.querySelector(`[data-mes="${id}"]`)?.focus();

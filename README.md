@@ -9,7 +9,7 @@ Sistema interno de artes oficiais do Pratagy Beach. Oito módulos:
 | **Hospitalidade** | 8 artes prontas (cartões de hóspede, check-out, QR Code) mais o gerador da carta de boas-vindas manuscrita em A4 |
 | **Acqua Park** | Gera comunicados 1080×1440 px (WhatsApp) sobre fundo azul ou branco |
 | **RH** | Três peças 1080×1440 px: **Atenção** (comunicado só-texto), **Talento do Mês** (foto no polaroid + nome e setor) e **Aniversariantes do Dia** (de 1 a 9 colaboradores com foto circular, distribuídos automaticamente, com a data do aniversário ao lado do setor). Fotos e nomes ficam só em memória — recarregar apaga (LGPD) |
-| **Esportes e Lazer** | Programação mensal de lazer (shows, música ao vivo, piscina, fitness, bingo, cinema, programação infantil de 4 a 6 e de 7 a 12 anos e os eventos do mês: Solstício, Sunset, H3Samba, Festa das Cores, Festa da Espuma, Cine Praia, Circuito Kids, Dance Party, Papai Noel no Pratagy) e as programações de Natal e Réveillon (um cartão por dia, também em A5), em A4 para impressão e nos formatos de tela (TV vertical e horizontal, stories, feed). O catálogo do mês é desenhado na hora com a programação do editor; peças de tela baixam só a imagem, as de impressão também em PDF, no tamanho do papel (A4 ou A5) |
+| **Esportes e Lazer** | Programação mensal de lazer (shows, música ao vivo, piscina, fitness, bingo, cinema, programação infantil de 4 a 6 e de 7 a 12 anos e os eventos do mês: Solstício, Sunset, H3Samba, Festa das Cores, Festa da Espuma, Cine Praia, Circuito Kids, Dance Party, Papai Noel no Pratagy, Pintando Bobbie Goods, DJ com Sax, Festa Tropical, Festa Kids, Bingo Infantil) e as programações de Natal e Réveillon (um cartão por dia, também em A5), em A4 para impressão e nos formatos de tela (TV vertical e horizontal, stories, feed). O catálogo do mês é desenhado na hora com a programação do editor; peças de tela baixam só a imagem, as de impressão também em PDF, no tamanho do papel (A4 ou A5) |
 | **Black Friday** | Seis cards 1080×1440 px de comemoração de vendedor da campanha 2026: **Já Vendi** (vendedor + conquista de 50K a 2MI), **Já Vendi Dourado** (o mesmo na arte dourada), **Meta Batida**, **Meta Batida Dourado** (a mesma comemoração na arte dourada), **Meta com Ajuda** (vendedor + o colega que ajudou) e **Top 3**. Meta Batida, Meta Batida Dourado e Meta com Ajuda têm o nível da meta: "META BATIDA!", "SUPER META BATIDA!" ou "MEGA META BATIDA!". Vendedor escolhido num seletor com foto; a foto já vem enquadrada no rosto. E o **Botton** (6,5 cm, para impressão): foto do colaborador na moldura de lâmpadas + nome livre numa pílula dourada, um arquivo por botton ou vários colaboradores na mesma folha A4. E o **Retrato** (A4): a foto do colaborador na moldura de retratos da campanha, com o nome na pílula dourada |
 | **Placas Gerais** | Placa de porta das salas (36,5 × 12,5 cm): digita o nome, vê a placa na hora e baixa em PDF no tamanho real. Vários nomes vão para um lote, baixado num PDF só (uma placa por página) ou num ZIP com um PDF por placa |
 
@@ -156,7 +156,8 @@ escolhidas, filtrando também por formato (e, se pedido, com o PDF das A4). Vem 
 pasta por formato; peça com texto grande demais fica de fora e é avisada no fim. O JSZip é carregado
 do cdnjs só na hora do download em lote.
 
-- `js/lazer/dados.js`: a programação publicada, em campos. As edições ficam salvas no navegador
+- `js/lazer/programacoes/`: a programação publicada de cada mês, em campos. `js/lazer/dados.js` escolhe
+  o mês e cuida dos rascunhos. O seletor no topo do editor troca de mês. As edições ficam salvas no navegador
   (localStorage) e na planilha (aba Lazer, via `js/lazer/nuvem.js`), que as leva aos outros
   computadores. "Salvar programação" envia na hora; "Voltar à programação publicada" descarta.
 - `js/lazer/pecas.js`: os modelos de cada atração, desenhados em Canvas sobre os fundos oficiais.
@@ -206,15 +207,20 @@ A4) e confira se ele ainda é lido.
 
 ## Virando o mês em Esportes e Lazer
 
-As peças ficam em `assets/catalogo/lazer/<id>.jpg` (JPG, 300 DPI) com miniatura em
-`assets/catalogo/thumbs/lazer/<id>.jpg`. Para publicar a programação de outro mês, substitua os
-arquivos **mantendo os IDs** e atualize `tituloCatalogo` do setor `lazer` em `js/data/models.js`
-(ele diz de que mês é a programação), atualize `PROGRAMACAO_PUBLICADA` e `VERSAO` em
-`js/lazer/dados.js`, troque o selo em `assets/lazer/icones/` e o pôster do Cine Pratagy
-(`assets/lazer/icones/poster-dezembro.jpg`, `POSTER_PADRAO` em `pecas.js`). Peças que não acontecem
-no mês vão em `foraDoMes` (ou na chave "Faz parte da programação do mês" do editor) e saem do catálogo.
+Cada mês é um arquivo em `js/lazer/programacoes/` (`2026-12.js`, `2027-01.js`...). Os meses convivem:
+catálogo e editor mostram do mês corrente em diante, cada um com o seu rascunho e a sua linha na
+planilha, e o mês que passou some sozinho. Para criar o próximo:
+
+1. Copie o arquivo do mês anterior para `programacoes/<ano-mês>.js`, troque `versao`, `mes`, `seloMes` e
+   os dados, e registre-o em `PUBLICADAS` (`js/lazer/dados.js`).
+2. Ponha o selo (PNG transparente, recortado rente) e o pôster do Cine em `assets/lazer/icones/`, com uma
+   linha em `SELOS` (`pecas.js`): `ondas` é o canto das passagens sobre as ondas do selo.
+3. Peças que não acontecem no mês vão em `foraDoMes` (ou na chave "Faz parte da programação do mês" do
+   editor) e saem do catálogo.
+4. Rode `python tools/miniaturas-lazer.py` com o servidor aberto (usa o mês mais novo).
+
 Evento novo com arte do Marketing: o PNG de cada formato vira `assets/lazer/fundos/<id>-a4|tvv.jpg`, uma
-linha em `EVENTOS` (`pecas.js`, com a faixa livre entre o título e a onda), os dados em `dados.js` e o
+linha em `EVENTOS` (`pecas.js`, com a faixa livre entre o título e a onda), os dados no arquivo do mês e o
 formulário em `FORMULARIOS` (`lazerStep.js`, helper `EVENTO`); depois `python tools/miniaturas-lazer.py`. Atração nova ou removida = acrescentar ou apagar o item
 correspondente em `catalogData.js`. O campo `uso` decide a tela de download: `'impressao'` mostra
 instruções de gráfica e PDF; `'tela'` mostra o formato de exibição e baixa só a imagem.

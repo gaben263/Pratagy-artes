@@ -1,8 +1,8 @@
-// Catálogo do mês do editor: as peças desenhadas na hora com a programação
+// Catálogo dos meses do editor: as peças desenhadas na hora com a programação
 // salva na planilha.
 //
-// As artes de meses anteriores são arquivos fixos (js/data/catalogData.js). O
-// mês que o editor edita (VERSAO em dados.js) não tem arquivo: o catálogo
+// As artes de novembro de 2026 são arquivos fixos (js/data/catalogData.js). Os
+// meses que o editor edita (PUBLICADAS em dados.js) não têm arquivo: o catálogo
 // desenha cada peça com a mesma programação que a equipe do Lazer salvou, então
 // o que eles salvam é o que todos baixam, sem trocar arquivos todo mês.
 //
@@ -13,29 +13,25 @@
 
 import { ATRACOES, PAGINAS_INFANTIL, recursos, desenhar, noMes } from './pecas.js';
 import { imagem } from './kit.js';
-import { carregar, temRascunho, prepararProgramacao } from './dados.js';
-import { CHAVE_NUVEM } from './nuvem.js';
+import { carregar, temRascunho, prepararProgramacao, chaveMeta } from './dados.js';
 import { carregarFontes } from './exportar.js';
 import { consultar, lerLocal, planilhaConfigurada } from '../nuvem/planilha.js';
 import { normalizeSearch } from '../utils.js';
 
-/** Mês do editor ("2026-12"). */
-export const MES_VIVO = CHAVE_NUVEM;
-
 /**
- * A programação mais recente: a da planilha. Fica a deste computador quando ela
+ * A programação mais recente do mês ("2027-01"): a da planilha. Fica a deste computador quando ela
  * tem alterações ainda não enviadas, ou quando a planilha não responde.
  *
  * @returns {Promise<{ prog: object, origem: 'planilha'|'local'|'publicada', em?: string }>}
  */
-export async function programacaoDoMes() {
-  const local = () => ({ prog: carregar(), origem: temRascunho() ? 'local' : 'publicada' });
-  const meta = lerLocal('pratagy-lazer-nuvem');
-  if (meta?.chave === MES_VIVO && meta.pendente) return local();
+export async function programacaoDoMes(chave) {
+  const local = () => ({ prog: carregar(chave), origem: temRascunho(chave) ? 'local' : 'publicada' });
+  const meta = lerLocal(chaveMeta(chave));
+  if (meta?.chave === chave && meta.pendente) return local();
   if (!planilhaConfigurada()) return local();
   try {
-    const r = await consultar('lazer.ler', { chave: MES_VIVO }, { tempo: 8000 });
-    if (r.encontrada) return { prog: prepararProgramacao(JSON.parse(r.dados)), origem: 'planilha', em: r.atualizadoEm };
+    const r = await consultar('lazer.ler', { chave }, { tempo: 8000 });
+    if (r.encontrada) return { prog: prepararProgramacao(JSON.parse(r.dados), chave), origem: 'planilha', em: r.atualizadoEm };
     return local();
   } catch {
     return { ...local(), semConexao: true };
@@ -107,6 +103,7 @@ export function miniaturaViva(item, prog) {
   if (!cache.has(item.id)) {
     const tarefa = fila.then(async () => {
       await new Promise((r) => setTimeout(r, 0)); // deixa a tela respirar entre uma e outra
+      if (progDoCache !== prog) throw new Error('Trocou de mês.'); // não atrasa as do mês escolhido
       const { canvas } = await desenharViva(item, prog);
       const k = Math.min(1, LADO / Math.max(canvas.width, canvas.height));
       const s = document.createElement('canvas');

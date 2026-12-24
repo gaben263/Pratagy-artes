@@ -7,7 +7,8 @@
 //
 // Assim como o catálogo, este passo monta o próprio DOM uma vez e o atualiza
 // diretamente: um setState global a cada tecla recriaria os campos e o cursor
-// pularia. O rascunho fica no localStorage (js/lazer/dados.js).
+// pularia. O rascunho fica no localStorage (js/lazer/dados.js), um por mês; o
+// seletor no topo troca o mês em edição.
 
 import { getState, goToStep, goBack } from '../../state.js';
 import { icon } from '../icons.js';
@@ -16,12 +17,13 @@ import { showToast, confirmModal } from '../common.js';
 import { comemorar } from '../confetti.js';
 import { baixarRegistrando } from '../../nuvem/downloads.js';
 import { criarSincronia } from '../../lazer/nuvem.js';
-import { ATRACOES, PAGINAS_INFANTIL, SELOS, SELO_PADRAO, seloDoMes, recursos, desenhar, noMes } from '../../lazer/pecas.js';
+import { ATRACOES, PAGINAS_INFANTIL, SELOS, recursos, desenhar, noMes } from '../../lazer/pecas.js';
 import { imagem } from '../../lazer/kit.js';
 import { abrirLoteLazer } from '../lazerLote.js';
 import { carregarFontes, nomeArquivo, baixarBlob, jpg, salvarPeca, infoLazer } from '../../lazer/exportar.js';
 import {
   carregar, salvar, temRascunho, descartarRascunho, DIAS_SEMANA,
+  mesesDisponiveis, mesAberto, abrirMes, chaveDaProgramacao, programacaoPublicada,
 } from '../../lazer/dados.js';
 
 // ------------------------------------------------------------------ esquema
@@ -194,12 +196,18 @@ const FORMULARIOS = {
   cinepraia: EVENTO('cinepraia', { chamada: 'Sessão Cinema Família', quando: 'Quinta-feira, dia 17/12', hora: '18h00' }),
   circuito: EVENTO('circuito', { chamada: 'Tarde de brincadeiras com pula-pula e inflável', quando: 'Domingo, dia 13/12', hora: '14h às 16h', local: 'Gramado Multicultural' }),
   dance: EVENTO('dance', { chamada: 'Com a equipe Peixe-Boi', quando: 'Dias 8 e 15/12', local: 'Piscina' }),
+  bobbie: EVENTO('bobbie', { quando: 'Dias 4, 11, 18 e 25/01', local: 'Gramado Multicultural' }),
+  djsax: EVENTO('djsax', { chamada: 'Com DJ Alex Goldmann e Ruan Pablo', quando: 'Terças, dias 12 e 19/01', hora: '16h15', local: 'Piscina' }),
+  tropical: EVENTO('tropical', { chamada: 'Com DJ Alex Goldmann', quando: 'Segunda, dia 4/01', hora: '20h00', local: 'Bar da Piscina' }),
+  festakids: EVENTO('festakids', { quando: 'Quintas, dias 7 e 21/01', local: 'Bar da Piscina' }),
+  bingoinfantil: [T('bingoinfantil.quando', 'Datas', { ph: 'Terças 5, 12, 19 e 26 de Janeiro' }), T('bingoinfantil.hora', 'Horário', { ph: '16H' }), T('bingoinfantil.local', 'Local', { ph: 'Varanda do Restaurante' })],
   infantil712: [{ tipo: 'dias', c: 'infantil712.dias' }],
   infantil46: [{ tipo: 'dias', c: 'infantil46.dias' }],
 };
 
 // ------------------------------------------------------------------- estado
-let prog = null; // programação em edição
+let prog = null; // programação em edição (do mês escolhido)
+const abertas = new Map(); // mês → última programação dele que esteve na tela
 let atracaoId = 'teatral';
 const formatoPorAtracao = {};
 let pagina = 0;
@@ -411,8 +419,9 @@ const desenharPrevia = debounce(async () => {
   const alvo = raiz?.querySelector('[data-previa]');
   try {
     await carregarFontes();
-    const R = await recursos(fmt, prog, imagem);
-    if (atual() !== a || formatoAtual() !== fmt) return; // trocou no meio
+    const p = prog;
+    const R = await recursos(fmt, p, imagem);
+    if (atual() !== a || formatoAtual() !== fmt || prog !== p) return; // trocou no meio
     ultimoRel = desenhar(canvas, fmt, prog, R, pag);
     if (fmt === formatoMiniatura(a) && pag === 0) porMiniatura(a.id, miniaturaDe(canvas, fmt));
     if (alvo && !alvo.contains(canvas)) {
@@ -574,27 +583,33 @@ function pintarStatus(e = sincronia?.estado() || { tipo: 'carregando' }) {
   el.textContent = T[1];
 }
 
-const salvarRascunho = debounce(() => {
-  if (!salvar(prog)) {
+const salvarRascunho = debounce((p) => {
+  if (!salvar(p)) {
     showToast('O navegador não tem espaço para guardar as alterações neste computador (imagens grandes). Use "Salvar programação" para guardá-las na planilha.', { type: 'error', duration: 6000 });
   }
 }, 400);
 
 function iniciarSincronia() {
   sincronia?.parar();
-  const inicial = temRascunho();
+  // A sincronia é de um mês só: se a pessoa trocar de mês com um envio em
+  // andamento, ela continua lendo e gravando o mês dela, nunca o que está na tela.
+  const chave = chaveDaProgramacao(prog);
+  const naTela = () => chaveDaProgramacao(prog) === chave;
+  const inicial = temRascunho(chave);
   sincronia = criarSincronia({
-    obter: () => prog,
+    chave,
+    obter: () => abertas.get(chave),
     aplicar: (p, { por, em, recebida }) => {
+      salvar(p);
+      if (!naTela()) return;
       prog = p;
-      salvar(prog);
       montarTudo();
       if (recebida) showToast(`Programação atualizada: ${por || 'outro computador'} alterou ${hora(em)}.`, { type: 'info', duration: 5000 });
     },
-    status: pintarStatus,
+    status: (e) => naTela() && pintarStatus(e),
     decidirConflito: async ({ por, em }) => {
       const usarDeles = await confirmModal({
-        title: 'Outra pessoa alterou a programação',
+        title: `Outra pessoa alterou a programação de ${programacaoPublicada(chave).mes.toLowerCase()}`,
         message: `${por ? escapeHtml(por) : 'Outro computador'} salvou uma versão ${hora(em)} enquanto você editava. Qual vale para todos? A que não ficar é guardada na planilha.`,
         confirmLabel: por ? `Usar a de ${escapeHtml(por.split(' ')[0])}` : 'Usar a outra versão',
         cancelLabel: 'Manter a minha',
@@ -610,7 +625,7 @@ function iniciarSincronia() {
 
 function alterou({ refazerForm = false } = {}) {
   if (refazerForm) montarFormulario();
-  salvarRascunho();
+  salvarRascunho(prog);
   sincronia?.alterou();
   desenharPrevia();
   // outras peças podem usar o mesmo dado (mês, Shows Teatrais na Completa)
@@ -657,7 +672,7 @@ async function voltarPublicada() {
     tone: 'danger',
   });
   if (!ok) return;
-  prog = descartarRascunho();
+  prog = descartarRascunho(chaveDaProgramacao(prog));
   montarTudo();
   sincronia?.alterou(); // a planilha também volta à publicada
   showToast('Programação publicada restaurada.', { type: 'success' });
@@ -796,33 +811,42 @@ function itemPeca(a) {
 }
 
 /**
- * O mês da programação é escolhido pelo selo: o selo e o nome do mês ("Programação
- * de…", Shows Teatrais, Cine) mudam juntos. Rascunhos e arquivos antigos, com mês
- * digitado ou selo enviado, são trazidos para o selo do mês correspondente.
+ * O nome do mês e o selo são sempre os do mês da programação. Rascunhos antigos,
+ * com mês digitado, selo enviado ou selo de outro mês, voltam para os certos.
  */
 function normalizarMes() {
-  const s = seloDoMes(prog.mes) || SELOS.find((o) => o.id === prog.seloMes) || SELOS.find((o) => o.id === SELO_PADRAO);
+  const oficial = programacaoPublicada(chaveDaProgramacao(prog));
   delete prog.selo; // selo enviado (versões anteriores do editor)
-  prog.seloMes = s.id;
-  prog.mes = s.mes;
+  prog.seloMes = oficial.seloMes;
+  prog.mes = oficial.mes;
 }
 
-function escolherSelo(id) {
-  const s = SELOS.find((o) => o.id === id);
-  if (!s || s.id === prog.seloMes) return;
-  prog.seloMes = s.id;
-  prog.mes = s.mes;
-  montarSelo();
-  raiz.querySelector(`[data-selo-mes="${s.id}"]`)?.focus();
-  alterou();
+/** Meses que se pode editar, cada um com o seu selo. */
+const mesesComSelo = () =>
+  mesesDisponiveis().map((chave) => {
+    const { mes, seloMes } = programacaoPublicada(chave);
+    return { chave, mes, ano: chave.slice(0, 4), src: SELOS.find((s) => s.id === seloMes).src };
+  });
+
+/** Abre a programação de outro mês; a que estava aberta fica salva como está. */
+function escolherMes(chave) {
+  if (chave === chaveDaProgramacao(prog)) return;
+  if (sincronia?.pendente()) salvar(prog); // o salvamento automático (0,4 s) pode não ter rodado
+  sincronia?.parar(); // envia o que faltava deste mês
+  abrirMes(chave);
+  prog = carregar(chave);
+  miniaturas.clear();
+  montarTudo();
+  iniciarSincronia();
+  raiz.querySelector(`[data-mes="${chave}"]`)?.focus();
 }
 
 function montarSelo() {
-  raiz.querySelector('[data-selo]').innerHTML = SELOS.map((s) => {
-    const sel = s.id === prog.seloMes;
+  raiz.querySelector('[data-selo]').innerHTML = mesesComSelo().map((s) => {
+    const sel = s.chave === chaveDaProgramacao(prog);
     return `
-      <button type="button" role="radio" aria-checked="${sel}" tabindex="${sel ? 0 : -1}" data-selo-mes="${s.id}"
-        aria-label="${escapeHtml(s.nome)}" title="${escapeHtml(s.nome)}"
+      <button type="button" role="radio" aria-checked="${sel}" tabindex="${sel ? 0 : -1}" data-mes="${s.chave}"
+        aria-label="${s.mes} de ${s.ano}" title="${s.mes} de ${s.ano}"
         class="relative shrink-0 rounded-xl border-2 px-3 py-2 transition
           focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue
           ${sel ? 'border-brand-deep bg-brand-light/30' : 'border-transparent opacity-45 grayscale hover:border-slate-200 hover:opacity-100 hover:grayscale-0'}">
@@ -834,6 +858,7 @@ function montarSelo() {
 
 function montarTudo() {
   normalizarMes();
+  abertas.set(chaveDaProgramacao(prog), prog);
   montarSelo();
   montarAtracoes();
   montarFormulario();
@@ -866,7 +891,8 @@ export function renderLazerStep(container) {
   }
   if (container.dataset.sig === 'lazer' && container.querySelector('[data-lazer-root]')) return;
   container.dataset.sig = 'lazer';
-  prog = carregar();
+  prog = carregar(mesAberto());
+  miniaturas.clear(); // podem ser do outro mês
 
   container.innerHTML = `
     <div data-lazer-root>
@@ -900,7 +926,7 @@ export function renderLazerStep(container) {
       <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border-2 border-slate-200 bg-white px-4 py-3">
         <div class="min-w-0">
           <p id="rotulo-mes" class="font-fibra text-base font-extrabold text-brand-deep">Mês da programação</p>
-          <p id="dica-mes" class="mt-0.5 max-w-sm text-xs leading-snug text-slate-500">O selo e o nome do mês mudam juntos em todas as peças.</p>
+          <p id="dica-mes" class="mt-0.5 max-w-sm text-xs leading-snug text-slate-500">Cada mês tem a sua programação. Escolha qual editar e baixar.</p>
         </div>
         <div data-selo role="radiogroup" aria-labelledby="rotulo-mes" aria-describedby="dica-mes"
           class="-m-2 flex max-w-full gap-2 overflow-x-auto p-2 sm:ml-auto"></div>
@@ -930,13 +956,14 @@ export function renderLazerStep(container) {
     abrirLoteLazer(prog, (id) => miniaturas.get(id) || `assets/lazer/miniaturas/${id}.jpg`)
   );
   raiz.querySelector('[data-publicada]').addEventListener('click', voltarPublicada);
-  // Selo do mês: clique ou setas (padrão de grupo de rádio)
+  // Mês: clique ou setas (padrão de grupo de rádio)
   raiz.querySelector('[data-selo]').addEventListener('keydown', (e) => {
     const passo = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!passo) return;
     e.preventDefault();
-    const i = SELOS.findIndex((s) => s.id === prog.seloMes);
-    escolherSelo(SELOS[(i + passo + SELOS.length) % SELOS.length].id);
+    const meses = mesesDisponiveis();
+    const i = meses.indexOf(chaveDaProgramacao(prog));
+    escolherMes(meses[(i + passo + meses.length) % meses.length]);
   });
 
   // Edição de campos (delegada: o formulário é remontado ao trocar de atração)
@@ -977,7 +1004,7 @@ export function renderLazerStep(container) {
   raiz.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.seloMes) return escolherSelo(b.dataset.seloMes);
+    if (b.dataset.mes) return escolherMes(b.dataset.mes);
     if (b.dataset.atracao) return trocarAtracao(b.dataset.atracao);
     if (b.dataset.ir) return trocarAtracao(b.dataset.ir);
     if (b.dataset.formato) {

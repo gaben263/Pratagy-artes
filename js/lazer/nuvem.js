@@ -1,7 +1,8 @@
 // Sincronização da programação de lazer com a planilha (aba "Lazer").
 //
 // A edição continua no sistema; a planilha só guarda. Cada mês é uma linha
-// ("2026-12", do começo de VERSAO). O rascunho local (dados.js) continua
+// ("2026-12") e tem a sua sincronia: quem troca de mês no editor encerra uma e
+// cria outra. O rascunho local (dados.js) continua
 // existindo: a tela abre na hora com ele e depois confere a planilha.
 //
 //   - Ao abrir: se a planilha tem uma versão mais nova e aqui não há nada por
@@ -17,10 +18,11 @@
 
 import { consultar, enviar, AcaoIndisponivel, planilhaConfigurada, lerLocal, gravarLocal } from '../nuvem/planilha.js';
 import { usuarioAtual } from '../nuvem/identidade.js';
-import { VERSAO, prepararProgramacao } from './dados.js';
+import { chaveMeta, prepararProgramacao } from './dados.js';
 
-const CHAVE_META = 'pratagy-lazer-nuvem';
-export const CHAVE_NUVEM = VERSAO.slice(0, 7);
+// mês → envio final de uma sincronia encerrada: a próxima do mesmo mês espera por
+// ele, para não estranhar a própria gravação como se fosse de outra pessoa.
+const encerrando = new Map();
 const ESPERA_MS = 2500;
 const CONFERIR_MS = 60 * 1000;
 
@@ -29,7 +31,8 @@ const CONFERIR_MS = 60 * 1000;
  *   carregando | salvando | sincronizado {em, por} | publicada | offline | indisponivel | erro {mensagem} | local
  *
  * @param {object} op
- * @param {() => object} op.obter                 programação atual da tela
+ * @param {string} op.chave                       mês ("2027-01")
+ * @param {() => object} op.obter                 programação atual deste mês
  * @param {(p: object, info: {por: string, em: string}) => void} op.aplicar  troca a programação da tela
  * @param {(estado: object) => void} op.status
  * @param {(info: {por: string, em: string}) => Promise<'minha'|'deles'>} op.decidirConflito
@@ -37,17 +40,20 @@ const CONFERIR_MS = 60 * 1000;
  * @param {() => boolean} op.ativo                o editor ainda está na tela
  */
 export function criarSincronia(op) {
-  let meta = lerLocal(CHAVE_META, null);
-  if (!meta || meta.chave !== CHAVE_NUVEM) {
+  const { chave } = op;
+  const guardarEm = chaveMeta(chave);
+  let meta = lerLocal(guardarEm, null);
+  if (!meta || meta.chave !== chave) {
     // primeiro uso neste mês: um rascunho que já existia aqui sobe para a planilha
-    meta = { chave: CHAVE_NUVEM, revisao: 0, pendente: op.temRascunhoLocal() };
-    gravarLocal(CHAVE_META, meta);
+    meta = { chave, revisao: 0, pendente: op.temRascunhoLocal() };
+    gravarLocal(guardarEm, meta);
   }
   let edicao = 0; // conta alterações locais (para saber se mudou durante um envio)
   let ocupado = false;
   let deNovo = false;
   let timer = null;
   let ultimo = { tipo: 'carregando' };
+  let parado = false; // saiu da tela ou trocou de mês
   let forcarProximo = false; // "manter a minha" decidido na conferência
 
   // Mesma versão = mesma revisão gravada no mesmo instante. Só a revisão não
@@ -59,7 +65,7 @@ export function criarSincronia(op) {
     Boolean(meta.em) &&
     Math.abs(Date.parse(r.atualizadoEm) - Date.parse(meta.em)) < 2000;
 
-  const gravarMeta = () => gravarLocal(CHAVE_META, meta);
+  const gravarMeta = () => gravarLocal(guardarEm, meta);
   const avisar = (e) => {
     ultimo = e;
     op.status(e);
@@ -72,8 +78,8 @@ export function criarSincronia(op) {
   }
 
   function adotar(remoto, { recebida = false } = {}) {
-    const p = prepararProgramacao(JSON.parse(remoto.dados));
-    meta = { chave: CHAVE_NUVEM, revisao: remoto.revisao, em: remoto.atualizadoEm, pendente: false };
+    const p = prepararProgramacao(JSON.parse(remoto.dados), chave);
+    meta = { chave, revisao: remoto.revisao, em: remoto.atualizadoEm, pendente: false };
     gravarMeta();
     op.aplicar(p, { por: remoto.por, em: remoto.atualizadoEm, recebida });
     avisar({ tipo: 'sincronizado', em: remoto.atualizadoEm, por: remoto.por });
@@ -81,7 +87,7 @@ export function criarSincronia(op) {
 
   const gravar = (forcar) =>
     enviar('lazer.salvar', {
-      chave: CHAVE_NUVEM,
+      chave,
       revisaoBase: meta.revisao,
       dados: JSON.stringify(op.obter()),
       por: usuarioAtual(),
@@ -104,7 +110,7 @@ export function criarSincronia(op) {
       if (r.conflito) {
         const escolha = await op.decidirConflito({ por: r.por, em: r.atualizadoEm });
         if (escolha === 'deles') {
-          adotar(await consultar('lazer.ler', { chave: CHAVE_NUVEM }));
+          adotar(await consultar('lazer.ler', { chave }));
           return;
         }
         r = await gravar(true);
@@ -126,6 +132,7 @@ export function criarSincronia(op) {
   }
 
   function agendar(ms = ESPERA_MS) {
+    if (parado && !meta.pendente) return;
     clearTimeout(timer);
     timer = setTimeout(enviarAgora, ms);
   }
@@ -136,13 +143,13 @@ export function criarSincronia(op) {
     if (ocupado) return;
     let r;
     try {
-      r = await consultar('lazer.ler', { chave: CHAVE_NUVEM });
+      r = await consultar('lazer.ler', { chave });
       if (typeof r.encontrada !== 'boolean') throw new AcaoIndisponivel('Resposta antiga da planilha.');
     } catch (err) {
-      if (!silencioso || meta.pendente) falha(err);
+      if (!parado && (!silencioso || meta.pendente)) falha(err);
       return;
     }
-    if (ocupado) return; // começou um envio enquanto lia
+    if (ocupado || parado) return; // começou um envio ou trocou de mês enquanto lia
     if (!r.encontrada) {
       if (meta.pendente) return enviarAgora();
       return avisar({ tipo: 'publicada' });
@@ -172,15 +179,25 @@ export function criarSincronia(op) {
     conferir({ silencioso: true });
   }, CONFERIR_MS);
 
+  /** Encerra. O que ainda não foi enviado vai agora, sem esperar os 2,5 s. */
   function parar() {
+    if (parado) return;
+    parado = true;
     clearInterval(intervalo);
     clearTimeout(timer);
+    if (meta.pendente) encerrando.set(chave, enviarAgora());
     window.removeEventListener('online', aoVoltar);
   }
 
   return {
     /** Primeira conferência, logo depois de a tela abrir com o rascunho local. */
-    iniciar: () => conferir(),
+    async iniciar() {
+      await encerrando.get(chave);
+      encerrando.delete(chave);
+      const m = lerLocal(guardarEm, null);
+      if (m?.chave === chave) meta = { ...m, pendente: m.pendente || edicao > 0 };
+      return conferir();
+    },
     /** A tela mudou algo: salva aqui (quem chama) e envia daqui a pouco. */
     alterou() {
       edicao++;
