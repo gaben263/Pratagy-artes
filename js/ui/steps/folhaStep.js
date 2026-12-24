@@ -83,7 +83,7 @@ function placasDe(setor, pecas) {
 
 /** Quantas placas de cada formato ainda entram sem abrir outra folha. */
 function vagas(setor, placas, totalFolhas) {
-  // Natal e Réveillon têm a medida da 8x5: conta-se uma vez por medida, com o
+  // Natal e Réveillon têm as medidas da 8x5 e da 10x15: conta-se uma vez por medida, com o
   // nome do tamanho fixo, senão o aviso diria "3 de 8×5 ou 3 de Natal 8×5...".
   const medidas = setor.formatos.filter(
     (f, i, todos) => todos.findIndex((o) => o.mmLargura === f.mmLargura && o.mmAltura === f.mmAltura) === i,

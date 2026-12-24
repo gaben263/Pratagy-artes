@@ -233,6 +233,28 @@ export function drawTextBlock(
 }
 
 /**
+ * Quanto descer (ou subir) o conjunto português + espanhol para ele ficar no
+ * meio da área segura, com qualquer número de linhas.
+ *
+ * Mede do topo das maiúsculas da primeira linha à base da última, e não pela
+ * tinta: com a tinta, "Farofa" e "Peru" ficariam em alturas diferentes só por
+ * causa de um acento ou da perna do "p", e as placas vão lado a lado no buffet.
+ */
+function deslocamentoCentral(safeAreaPx, ptArea, pt, esArea, es) {
+  const ALTURA_MAIUSCULA = 0.7; // da Fibra One, em relação ao corpo
+  const alturaPt = pt.lines.length * pt.lineHeight;
+  const inicioPt = es
+    ? ptArea.y + ptArea.height - alturaPt
+    : ptArea.y + (ptArea.height - alturaPt) / 2;
+  const primeiraBase = inicioPt + pt.size * 0.85;
+  const topo = primeiraBase - pt.size * ALTURA_MAIUSCULA;
+  const base = es
+    ? esArea.y + es.size * 0.85 + (es.lines.length - 1) * es.lineHeight
+    : primeiraBase + (pt.lines.length - 1) * pt.lineHeight;
+  return safeAreaPx.y + safeAreaPx.height / 2 - (topo + base) / 2;
+}
+
+/**
  * Renderiza a arte completa no canvas informado.
  *
  * Chame `await ensureFontsReady()` antes, senão o Canvas pode desenhar com a
@@ -284,6 +306,28 @@ export function renderCanvas(canvas, { image, formato, texto, textoEs, tipo, tit
       weight: WEIGHT_PRINCIPAL,
       lineHeightRatio: 1.15,
     });
+
+    // O espanhol é medido antes de desenhar o português: para centralizar o
+    // conjunto (`centralizarBloco`) é preciso conhecer a altura dos dois.
+    const esArea = {
+      ...safeAreaPx,
+      y: safeAreaPx.y + ptAreaHeight,
+      height: safeAreaPx.height - ptAreaHeight,
+    };
+    const esResult = hasEs
+      ? fitFontSize(ctx, esFinal, esArea, {
+          minSize: Math.max(12, Math.round(largura * 0.014)),
+          maxSize: Math.round(largura * 0.06),
+          weight: WEIGHT_SECUNDARIO,
+          lineHeightRatio: 1.15,
+        })
+      : null;
+    if (formato.centralizarBloco) {
+      const dy = deslocamentoCentral(safeAreaPx, ptArea, ptResult, esArea, esResult);
+      ptArea.y += dy;
+      esArea.y += dy;
+    }
+
     drawTextBlock(ctx, {
       ...ptResult,
       weight: WEIGHT_PRINCIPAL,
@@ -298,17 +342,6 @@ export function renderCanvas(canvas, { image, formato, texto, textoEs, tipo, tit
     palavraLonga = palavraLonga || ptResult.palavraLonga;
 
     if (hasEs) {
-      const esArea = {
-        ...safeAreaPx,
-        y: safeAreaPx.y + ptAreaHeight,
-        height: safeAreaPx.height - ptAreaHeight,
-      };
-      const esResult = fitFontSize(ctx, esFinal, esArea, {
-        minSize: Math.max(12, Math.round(largura * 0.014)),
-        maxSize: Math.round(largura * 0.06),
-        weight: WEIGHT_SECUNDARIO,
-        lineHeightRatio: 1.15,
-      });
       drawTextBlock(ctx, {
         ...esResult,
         weight: WEIGHT_SECUNDARIO,

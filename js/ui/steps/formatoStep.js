@@ -67,10 +67,11 @@ function cardFormato(formato, selected) {
   `;
 }
 
-/** Formatos em grupo (fim de ano) aparecem numa seção própria, abaixo dos tamanhos fixos. */
+/** Formatos em grupo (fim de ano) aparecem numa seção própria, abaixo dos tamanhos fixos.
+ * Quatro cartões ficam 2 a 2 (um par por tamanho), sem sobrar um sozinho na linha. */
 function gradeFormatos(formatos, selecionado) {
   return `
-    <div class="grid gap-3 sm:grid-cols-2 ${formatos.length > 2 ? 'lg:grid-cols-3' : ''}">
+    <div class="grid gap-3 sm:grid-cols-2 ${formatos.length === 3 || formatos.length > 4 ? 'lg:grid-cols-3' : ''}">
       ${formatos.map((formato) => cardFormato(formato, selecionado === formato.id)).join('')}
     </div>
   `;

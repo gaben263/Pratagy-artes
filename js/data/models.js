@@ -172,12 +172,53 @@ export const SETORES = {
         corTextoEs: '#9A7438',
         corTema: '#BD9757',
       },
+      // As mesmas artes em 10x15, remontadas na vertical com as peças do PSD do
+      // 8x5. Barra e logo ficam onde estão na 10x15 oficial, e as laterais são os
+      // mesmos 18 mm dela.
+      //
+      // O cartão vai de x=85 a x=1095 px (centro no eixo da arte) e termina na
+      // barra, em y=1460. O selo acaba em y=336 px (Natal) e y=468 px (Réveillon).
+      // A caixa deixa 6 mm de folga do selo e da barra, então o meio dela é o meio
+      // do espaço livre do cartão; `centralizarBloco` põe o conjunto português +
+      // espanhol exatamente ali, com qualquer número de linhas.
+      {
+        id: '10x15-natal',
+        nome: 'Natal 10x15 cm',
+        descricao: 'Placa grande de estação com a arte de Natal',
+        grupo: 'fim-de-ano',
+        imagem: 'assets/images/ab/10x15cm-natal.png',
+        largura: 1181,
+        altura: 1772,
+        mmLargura: 100,
+        mmAltura: 150,
+        safeAreaMm: { top: 34.4, bottom: 32.4, left: 18, right: 18 },
+        centralizarBloco: true,
+        corTexto: '#10553B',
+        corTextoEs: '#B3242B',
+        corTema: '#B3242B',
+      },
+      {
+        id: '10x15-reveillon',
+        nome: 'Réveillon 10x15 cm',
+        descricao: 'Placa grande de estação com a arte de Réveillon',
+        grupo: 'fim-de-ano',
+        imagem: 'assets/images/ab/10x15cm-reveillon.png',
+        largura: 1181,
+        altura: 1772,
+        mmLargura: 100,
+        mmAltura: 150,
+        safeAreaMm: { top: 45.6, bottom: 32.4, left: 18, right: 18 },
+        centralizarBloco: true,
+        corTexto: '#7A5826',
+        corTextoEs: '#87642E',
+        corTema: '#BD9757',
+      },
     ],
     // Títulos dos grupos de formato que não são os tamanhos fixos.
     gruposFormato: {
       'fim-de-ano': {
         titulo: 'Fim de ano',
-        descricao: 'Mesmo tamanho da 8x5 cm, com a arte de Natal ou de Réveillon do buffet.',
+        descricao: 'As placas de 8x5 e 10x15 cm com a arte de Natal ou de Réveillon do buffet.',
       },
     },
   },
