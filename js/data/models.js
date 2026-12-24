@@ -417,6 +417,20 @@ SETORES.placas = {
   formatos: [],
 };
 
+// B2B: peças para parceiros e agentes de viagem. Hoje, o card de Feliz
+// Aniversário (card e story), em um passo só (js/b2b/aniversario.js).
+SETORES.b2b = {
+  id: 'b2b',
+  nome: 'B2B',
+  sigla: 'PARCEIROS',
+  corDestaque: '#0B7A75',
+  icone: 'b2b',
+  fluxo: 'b2b',
+  permiteTraducao: false,
+  titleCase: false,
+  formatos: [],
+};
+
 export function getSetor(setorId) {
   return SETORES[setorId] || null;
 }

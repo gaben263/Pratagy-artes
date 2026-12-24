@@ -2224,6 +2224,21 @@ ainda não conhecia, quando ela não é do mês. Sem isso, dezembro mostraria as
 título em Damion. Fotos gratuitas do Adobe Stock: 377336015 (praia), 553515118 (cavaquinho) e 1148660086
 (pandeiro); folhas, onda e logo como nas outras. Com ela, janeiro tem 24 peças.
 
+### 3.52 B2B: setor novo com o card de Feliz Aniversário
+
+**Pedido.** Um setor B2B com o card de Feliz Aniversário editável: os textos entre "Parabéns" e "Feliz
+Aniversário", as fotos dos dois polaroids e a logo antiga do grupo trocada pela atual.
+
+- Passo único (`fluxo: 'b2b'`), com card e story a partir dos dois PSDs. As camadas saíram do Photoshop com as
+  sombras originais; as janelas das fotos (posição e inclinação) vieram dos vetores do PSD.
+- A logo atual ficou com 420 px de largura (a antiga tinha 302), porque agora tem quatro marcas embaixo.
+- O texto original tinha "alegrias,sorrisos", sem espaço; o padrão saiu corrigido.
+- Textos e fotos só em memória (LGPD); o registro de downloads não leva o conteúdo.
+- A tela de setores passou a três colunas no computador: nove setores fecham três linhas.
+
+**Testes.** Arte padrão comparada pixel a pixel com o PSD (só mudam texto, logo e o recorte fino das fotos);
+troca de foto, arquivo inválido, arrastar, zoom, teclado, texto longo e vazio, celular 375 px e tema escuro.
+
 ## 4. Bugs que eu mesmo introduzi
 
 Registro porque são os que mais ensinam sobre o código:

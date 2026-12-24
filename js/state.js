@@ -31,6 +31,8 @@ const FLUXO_AVALIACAO = ['setor', 'catalogo', 'avaliacao'];
 const FLUXO_BOTTON = [...FLUXO_GERADOR, 'folhaBotton'];
 // Placas Gerais: digitar o nome, ver a placa e baixar (um passo, com lote).
 const FLUXO_PLACAS = ['setor', 'placas'];
+// B2B: o card de Feliz Aniversário, com textos e fotos editáveis (um passo).
+const FLUXO_B2B = ['setor', 'b2b'];
 
 export const STEP_LABELS = {
   setor: 'Setor',
@@ -41,6 +43,7 @@ export const STEP_LABELS = {
   avaliacao: 'Placa de avaliação',
   folhaBotton: 'Folha A4',
   placas: 'Placas',
+  b2b: 'Feliz Aniversário',
   formato: 'Formato',
   edicao: 'Texto',
   download: 'Baixar',
@@ -85,6 +88,8 @@ function initialState() {
     // folha (a imagem em memória + zoom/cx/cy); editar o próximo botton não
     // mexe nos que já estão nela. Só memória, como as fotos do RH.
     folhaBottons: [],
+    // B2B: textos, fotos e formato do card (js/b2b/aniversario.js). Só memória.
+    b2b: null,
     exported: false,
   };
 }
@@ -116,6 +121,7 @@ export function getStepOrder(s = state) {
   if (!setor) return FLUXO_GERADOR;
 
   if (setor.fluxo === 'placas') return FLUXO_PLACAS;
+  if (setor.fluxo === 'b2b') return FLUXO_B2B;
 
   if (setor.fluxo === 'catalogo') {
     if (s.modo === 'lazer') return FLUXO_LAZER;
@@ -132,6 +138,7 @@ export function getStepOrder(s = state) {
 /** Primeiro passo depois da escolha do setor. */
 export function primeiroPasso(setor) {
   if (setor.fluxo === 'placas') return 'placas';
+  if (setor.fluxo === 'b2b') return 'b2b';
   return setor.fluxo === 'catalogo' ? 'catalogo' : 'formato';
 }
 

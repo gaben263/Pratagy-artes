@@ -1,6 +1,6 @@
 # Sistema de Artes — Pratagy
 
-Sistema interno de artes oficiais do Pratagy Beach. Oito módulos:
+Sistema interno de artes oficiais do Pratagy Beach. Nove módulos:
 
 | Módulo | O que faz |
 |---|---|
@@ -12,6 +12,7 @@ Sistema interno de artes oficiais do Pratagy Beach. Oito módulos:
 | **Esportes e Lazer** | Programação mensal de lazer (shows, música ao vivo, piscina, fitness, bingo, cinema, programação infantil de 4 a 6 e de 7 a 12 anos e os eventos do mês: Solstício, Sunset, H3Samba, Festa das Cores, Festa da Espuma, Cine Praia, Circuito Kids, Dance Party, Papai Noel no Pratagy, Pintando Bobbie Goods, DJ com Sax, Festa Tropical, Tardezinha Pratagy, Festa Kids, Bingo Infantil) e as programações de Natal e Réveillon (um cartão por dia, também em A5), em A4 para impressão e nos formatos de tela (TV vertical e horizontal, stories, feed). O catálogo do mês é desenhado na hora com a programação do editor; peças de tela baixam só a imagem, as de impressão também em PDF, no tamanho do papel (A4 ou A5) |
 | **Black Friday** | Seis cards 1080×1440 px de comemoração de vendedor da campanha 2026: **Já Vendi** (vendedor + conquista de 50K a 2MI), **Já Vendi Dourado** (o mesmo na arte dourada), **Meta Batida**, **Meta Batida Dourado** (a mesma comemoração na arte dourada), **Meta com Ajuda** (vendedor + o colega que ajudou) e **Top 3**. Meta Batida, Meta Batida Dourado e Meta com Ajuda têm o nível da meta: "META BATIDA!", "SUPER META BATIDA!" ou "MEGA META BATIDA!". Vendedor escolhido num seletor com foto; a foto já vem enquadrada no rosto. E o **Botton** (6,5 cm, para impressão): foto do colaborador na moldura de lâmpadas + nome livre numa pílula dourada, um arquivo por botton ou vários colaboradores na mesma folha A4. E o **Retrato** (A4): a foto do colaborador na moldura de retratos da campanha, com o nome na pílula dourada |
 | **Placas Gerais** | Placa de porta das salas (36,5 × 12,5 cm): digita o nome, vê a placa na hora e baixa em PDF no tamanho real. Vários nomes vão para um lote, baixado num PDF só (uma placa por página) ou num ZIP com um PDF por placa |
+| **B2B** | Card (1080×1400) e story (1080×1920) de Feliz Aniversário para parceiros: os dois textos entre "Parabéns" e "Feliz Aniversário" e as duas fotos dos polaroids são editáveis. Textos e fotos ficam só em memória |
 
 > Cada setor mostra uma categoria só, definida em `categoriaCatalogo`. `fluxo: 'catalogo'` abre
 > direto na busca; `fluxo: 'gerador'` (Acqua Park) vai direto para o Canvas. Hospitalidade e A&B
@@ -204,6 +205,16 @@ cada plataforma é fixo.
 
 Se um QR code mudar, renderize de novo a caixa do QR a partir do PDF novo (990 DPI, que dá 300 DPI no
 A4) e confira se ele ainda é lido.
+
+## Feliz Aniversário (B2B)
+
+Desenho em `js/b2b/aniversario.js`; a tela em `js/ui/steps/aniversarioB2BStep.js`.
+
+- **Origem:** os PSDs `Pratagy - Feliz Aniversario` (card e story). As camadas foram exportadas do Photoshop para
+  `assets/images/b2b/` e são empilhadas na ordem do PSD: fundo, foto de trás, quadro, foto da frente, degradê
+  (multiplicar), textos e `*-frente.webp` (balões, títulos e a logo atual do grupo, já embutida nesse arquivo).
+- **Textos:** Fibra One Bold e Regular nas medidas do PSD. Texto longo encolhe até 60%; abaixo disso o download é bloqueado.
+- **Fotos:** a mesma foto e o mesmo enquadramento valem para os dois formatos. Sem foto enviada, usa a original.
 
 ## Virando o mês em Esportes e Lazer
 

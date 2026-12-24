@@ -13,6 +13,7 @@ const DESCRICOES = {
   rh: 'Comunicados, avisos e convites internos, mais as peças com foto: Talento do Mês, Aniversariantes, Destaque, Bem Vindos e Plantão.',
   lazer: 'Programação mensal de lazer: shows, música ao vivo, piscina, fitness, infantil, bingo e cinema, para impressão e TV.',
   placas: 'Placas de porta das salas: digite o nome e baixe em PDF no tamanho real, uma ou várias de uma vez.',
+  b2b: 'Card e story de Feliz Aniversário para parceiros, com textos e fotos editáveis.',
   blackfriday: 'Cards de comemoração dos vendedores (meta batida e valor já vendido, nas versões normal e dourada, meta com ajuda e Top 3) e bottons e retratos A4 com a foto dos colaboradores.',
 };
 
@@ -23,6 +24,8 @@ function resumoDoSetor(setor) {
   const formatos = setor.formatos.length;
 
   if (setor.fluxo === 'placas') return { iconName: 'ruler', texto: 'Placa de porta 36,5 × 12,5 cm' };
+
+  if (setor.fluxo === 'b2b') return { iconName: 'image', texto: 'Card e story' };
 
   if (setor.fluxo === 'catalogo') {
     // Catálogo com vários formatos no gerador (A&B) anuncia as duas modalidades.
@@ -77,9 +80,8 @@ export function renderSetorStep(container) {
       <p class="mt-1 mb-5 text-slate-500">Cada setor tem seus próprios modelos oficiais já aprovados.</p>
 
       <!-- No passo Setor não há coluna de prévia: a grade usa a largura toda.
-           Quatro colunas só a partir de 1280px (com sete setores, três colunas
-           deixariam o último sozinho numa linha). -->
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+           Três colunas no computador: com nove setores, fecham três linhas. -->
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         ${Object.values(SETORES)
           .map((setor) => {
             const selected = state.setorId === setor.id;
